@@ -3,6 +3,26 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Google Consent Mode v2 + Google tag (gtag.js) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    wait_for_update: 500
+  });
+  try {
+    if (localStorage.getItem('snipbg_consent') === 'granted') {
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+    }
+  } catch (e) {}
+  gtag('js', new Date());
+  gtag('config', 'G-DS02TPSSWM');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DS02TPSSWM"></script>
 <title>FAQ — SnipBG Free Background Remover</title>
 <meta name="description" content="Frequently asked questions about SnipBG: is it free, are images uploaded, commercial use, supported formats, output resolution, the AI model and license, speed and offline use." />
 <link rel="canonical" href="https://2chil.github.io/SnipBG/faq.html" />
@@ -20,8 +40,8 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {"@type":"Question","name":"Is SnipBG really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Single-image background removal is free and unlimited, with no watermark and no sign-up. The AI model runs on your own device, so there is no server cost per image. Optional Pro features (batch processing, product presets, background colours) are planned for later and will not replace the free single-image tool."}},
-    {"@type":"Question","name":"Are my images uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Your image is decoded, processed and exported entirely inside your browser tab. SnipBG does not send your image anywhere. The only network request is a one-time download of the AI model file (about 88 MB) from Hugging Face, plus the ONNX Runtime Web script from jsDelivr. You can verify this in your browser’s Developer Tools Network tab."}},
+    {"@type":"Question","name":"Is SnipBG really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Single-image background removal is free and unlimited, with no watermark and no sign-up. The AI model runs on your own device, so there is no server cost per image. An optional Pro upgrade ($9 one-time lifetime license) adds batch removal with ZIP download, e-commerce product-photo presets and custom background colours; it never replaces the free single-image tool."}},
+    {"@type":"Question","name":"Are my images uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Your image is decoded, processed and exported entirely inside your browser tab. SnipBG does not send your image anywhere. Image processing itself makes no network requests except a one-time download of the AI model file (about 88 MB) from Hugging Face and the ONNX Runtime Web script from jsDelivr. The page also loads Google Analytics only if you accept analytics cookies (you can decline), and sends your license key to Gumroad only if you activate Pro. You can verify in your browser’s Developer Tools Network tab that no request carries your image."}},
     {"@type":"Question","name":"Do I need to create an account?","acceptedAnswer":{"@type":"Answer","text":"No account, email address or sign-up is needed. Open the page, add an image and download the result."}},
     {"@type":"Question","name":"Can I use the results commercially?","acceptedAnswer":{"@type":"Answer","text":"Yes. SnipBG uses the ISNet (DIS) model under the Apache-2.0 license, which permits commercial use. The cutout PNG you create is yours to use, including in products, ads, listings and client work. Make sure you have the rights to the original photo you processed."}},
     {"@type":"Question","name":"Which image formats are supported?","acceptedAnswer":{"@type":"Answer","text":"PNG, JPG/JPEG, WebP, GIF (the first frame), AVIF and BMP are accepted, up to 50 MB per file. The output is always a transparent PNG."}},
@@ -31,7 +51,9 @@
     {"@type":"Question","name":"Does it work offline?","acceptedAnswer":{"@type":"Answer","text":"After the first successful run the model is cached in your browser, so the tool works without an internet connection. The ONNX Runtime script also remains cached by the browser."}},
     {"@type":"Question","name":"Does it work on phones?","acceptedAnswer":{"@type":"Answer","text":"Yes, but desktop browsers are recommended. On phones the CPU inference can take noticeably longer and very large images may run out of memory. Small and medium photos usually work."}},
     {"@type":"Question","name":"Why do some edges or objects look wrong?","acceptedAnswer":{"@type":"Answer","text":"The model looks for the most salient subject. Low-contrast subjects, busy scenes with several objects, transparent objects and photos where the subject blends into the background can come out imperfect. A single clear main subject against a distinct background gives the best result. Hair and fur keep soft, partially transparent edges."}},
-    {"@type":"Question","name":"Is SnipBG an alternative to remove.bg?","acceptedAnswer":{"@type":"Answer","text":"SnipBG is a free, local alternative for the single-image use case: no upload, no account, no watermark and no resolution paywall. It does not offer an API or bulk processing yet."}}
+    {"@type":"Question","name":"Is SnipBG an alternative to remove.bg?","acceptedAnswer":{"@type":"Answer","text":"SnipBG is a free, local alternative for single images: no upload, no account, no watermark and no resolution paywall. Unlike remove.bg, it does not offer an API; bulk processing is available in the optional Pro upgrade (batch removal with ZIP and e-commerce presets, $9 one-time)."}},
+    {"@type":"Question","name":"What is SnipBG Pro and how much does it cost?","acceptedAnswer":{"@type":"Answer","text":"SnipBG Pro is an optional one-time $9 lifetime license. It unlocks batch background removal with ZIP download (up to 30 images per run), e-commerce product-photo presets (Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600, Etsy 2700×2025 on pure #FFFFFF, auto-centered), and custom background-color and canvas-size exports. The free single-image remover stays free and unlimited forever."}},
+    {"@type":"Question","name":"How do I buy and activate SnipBG Pro?","acceptedAnswer":{"@type":"Answer","text":"Buy SnipBG Pro on Gumroad (2chil.gumroad.com/l/snipbg-pro) for a one-time $9. Gumroad shows your license key on the receipt and emails it to you. Open SnipBG, click Pro → Activate license, paste the key and press Activate. The key is verified with Gumroad’s license API and Pro unlocks in that browser, on every device you use."}}
   ]
 }
 </script>
@@ -51,6 +73,7 @@
     <nav class="site-nav" id="siteNav" aria-label="Main">
       <a href="index.html#how">How it works</a>
       <a href="index.html#why">Why SnipBG</a>
+      <a href="index.html#pro">Pro</a>
       <a href="faq.html">FAQ</a>
       <a href="about.html">About</a>
       <a href="privacy.html">Privacy</a>
@@ -71,11 +94,11 @@
     <div class="faq-list">
       <details class="faq-item" open>
         <summary>Is SnipBG really free?</summary>
-        <div class="faq-a"><p>Yes. Single-image background removal is free and unlimited, with no watermark and no sign-up. The AI model runs on your own device, so there is no server cost per image. Optional Pro features (batch processing, product presets, background colours) are planned for later and will not replace the free single-image tool.</p></div>
+        <div class="faq-a"><p>Yes. Single-image background removal is free and unlimited, with no watermark and no sign-up. The AI model runs on your own device, so there is no server cost per image. An optional Pro upgrade ($9 one-time lifetime license) adds batch removal with ZIP download, e-commerce product-photo presets and custom background colours; it never replaces the free single-image tool.</p></div>
       </details>
       <details class="faq-item">
         <summary>Are my images uploaded to a server?</summary>
-        <div class="faq-a"><p>No. Your image is decoded, processed and exported entirely inside your browser tab. SnipBG does not send your image anywhere. The only network request is a one-time download of the AI model file (about 88 MB) from Hugging Face, plus the ONNX Runtime Web script from jsDelivr. You can verify this in your browser’s Developer Tools <strong>Network</strong> tab — you will see no request carrying your image.</p></div>
+        <div class="faq-a"><p>No. Your image is decoded, processed and exported entirely inside your browser tab. SnipBG does not send your image anywhere. Image processing itself makes no network requests except a one-time download of the AI model file (about 88 MB) from Hugging Face and the ONNX Runtime Web script from jsDelivr. The page also loads Google Analytics only if you accept analytics cookies (you can decline), and sends your license key to Gumroad only if you activate Pro. Open your browser’s Developer Tools <strong>Network</strong> tab — no request ever carries your image.</p></div>
       </details>
       <details class="faq-item">
         <summary>Do I need to create an account?</summary>
@@ -114,8 +137,16 @@
         <div class="faq-a"><p>The model looks for the most salient subject. Low-contrast subjects, busy scenes with several objects, transparent objects and photos where the subject blends into the background can come out imperfect. A single clear main subject against a distinct background gives the best result. Hair and fur keep soft, partially transparent edges.</p></div>
       </details>
       <details class="faq-item">
+        <summary>What is SnipBG Pro and how much does it cost?</summary>
+        <div class="faq-a"><p>SnipBG Pro is an optional one-time <strong>$9 lifetime license</strong>. It unlocks batch background removal with ZIP download (up to 30 images per run), e-commerce product-photo presets (Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600, Etsy 2700×2025 on pure <code>#FFFFFF</code>, auto-centered), and custom background-color and canvas-size exports. The free single-image remover stays free and unlimited forever.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>How do I buy and activate SnipBG Pro?</summary>
+        <div class="faq-a"><p>Buy SnipBG Pro on <a href="https://2chil.gumroad.com/l/snipbg-pro" rel="noopener">Gumroad</a> for a one-time $9. Gumroad shows your license key on the receipt and emails it to you. Open SnipBG, click <a href="index.html#pro">Pro → Activate license</a>, paste the key and press Activate. The key is verified with Gumroad’s license API and Pro unlocks in that browser — the same key works on every device you use.</p></div>
+      </details>
+      <details class="faq-item">
         <summary>Is SnipBG an alternative to remove.bg?</summary>
-        <div class="faq-a"><p>SnipBG is a free, local alternative for the single-image use case: no upload, no account, no watermark and no resolution paywall. It does not offer an API or bulk processing yet.</p></div>
+        <div class="faq-a"><p>SnipBG is a free, local alternative for single images: no upload, no account, no watermark and no resolution paywall. Unlike remove.bg, it does not offer an API; bulk processing is available in the optional Pro upgrade (batch removal with ZIP and e-commerce presets, $9 one-time).</p></div>
       </details>
     </div>
     <div class="cta-band" style="margin-top:34px">
@@ -147,7 +178,16 @@
           <ul>
             <li><a href="index.html#tool">Background remover</a></li>
             <li><a href="index.html#how">How it works</a></li>
-            <li><a href="index.html#pro">Pro (coming soon)</a></li>
+            <li><a href="index.html#pro">Pro — $9 lifetime</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Free tools</h4>
+          <ul>
+            <li><a href="product-photo-background-remover.html">Product photo background remover</a></li>
+            <li><a href="transparent-png-maker.html">Transparent PNG maker</a></li>
+            <li><a href="remove-white-background.html">Remove white background</a></li>
+            <li><a href="profile-picture-background-remover.html">Profile picture background remover</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -177,5 +217,6 @@
 <script>
 (function(){var t=document.getElementById('navToggle'),n=document.getElementById('siteNav');if(t&&n){t.addEventListener('click',function(){var o=n.classList.toggle('open');t.setAttribute('aria-expanded',String(o));});n.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');t.setAttribute('aria-expanded','false');});});}})();
 </script>
+<script src="assets/consent.js" defer></script>
 </body>
 </html>

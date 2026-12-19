@@ -3,6 +3,26 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Google Consent Mode v2 + Google tag (gtag.js) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    wait_for_update: 500
+  });
+  try {
+    if (localStorage.getItem('snipbg_consent') === 'granted') {
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+    }
+  } catch (e) {}
+  gtag('js', new Date());
+  gtag('config', 'G-DS02TPSSWM');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DS02TPSSWM"></script>
 <title>About SnipBG — Free, Private, On-Device Background Removal</title>
 <meta name="description" content="Why SnipBG exists: a free, no-upload background remover that runs an Apache-2.0 licensed AI model entirely in your browser. Technology, principles, limits and roadmap." />
 <link rel="canonical" href="https://2chil.github.io/SnipBG/about.html" />
@@ -31,6 +51,7 @@
     <nav class="site-nav" id="siteNav" aria-label="Main">
       <a href="index.html#how">How it works</a>
       <a href="index.html#why">Why SnipBG</a>
+      <a href="index.html#pro">Pro</a>
       <a href="faq.html">FAQ</a>
       <a href="about.html">About</a>
       <a href="privacy.html">Privacy</a>
@@ -78,16 +99,20 @@
       <li><strong>Speed:</strong> a few seconds per image on a typical desktop. Mobile devices and older laptops take longer. WebGPU-capable desktops are faster.</li>
       <li><strong>Image size:</strong> up to 50 MB and 8192 px on the longest side. Larger images are downscaled to 8192 px with a note on the result.</li>
       <li><strong>Hard photos:</strong> very low-contrast subjects, cluttered scenes with several objects, or photos where the subject and background look alike may come out imperfect. One clear main subject works best.</li>
-      <li><strong>This is a single-image tool for now.</strong> Batch ZIP, product-photo presets and background colors are on the roadmap (see the <a href="index.html#pro">Pro preview</a>).</li>
+      <li><strong>Single images are free; Pro adds batch and presets.</strong> Single-image removal and transparent PNG download are free and unlimited. The optional <a href="index.html#pro">SnipBG Pro lifetime license</a> ($9 one-time) adds batch removal with ZIP download (up to 30 images), e-commerce product-photo presets (Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600, Etsy 2700×2025 on pure #FFFFFF) and custom background colors.</li>
     </ul>
 
-    <h2>Roadmap</h2>
+    <h2>What is available today</h2>
     <ul>
-      <li>Batch processing with ZIP download</li>
-      <li>E-commerce presets: pure white backgrounds, 2000 px listings for Amazon / Shopify / eBay</li>
-      <li>Background colours and soft shadows in the preview</li>
+      <li><strong>Free:</strong> single-image background removal, full-resolution transparent PNG, checkerboard / white / black previews, unlimited use with no watermark.</li>
+      <li><strong>Pro ($9 one-time lifetime license):</strong> batch processing with ZIP download, e-commerce presets (Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600, Etsy 2700×2025 on pure #FFFFFF), custom background colors and custom canvas sizes. <a href="index.html#pro">See Pro</a>.</li>
+      <li><strong>Task guides:</strong> <a href="product-photo-background-remover.html">product photos</a>, <a href="transparent-png-maker.html">transparent PNGs</a>, <a href="remove-white-background.html">white backgrounds</a> and <a href="profile-picture-background-remover.html">profile pictures</a>.</li>
+    </ul>
+    <h2>Next on the roadmap</h2>
+    <ul>
       <li>Progressive Web App install and offline-first launch</li>
-      <li>More languages and long-tail guides (product photos, signatures, logos, portraits)</li>
+      <li>More languages and long-tail guides (signatures, logos, portraits)</li>
+      <li>Optional soft drop shadows for product photos</li>
     </ul>
 
     <h2>Feedback</h2>
@@ -111,7 +136,16 @@
           <ul>
             <li><a href="index.html#tool">Background remover</a></li>
             <li><a href="index.html#how">How it works</a></li>
-            <li><a href="index.html#pro">Pro (coming soon)</a></li>
+            <li><a href="index.html#pro">Pro — $9 lifetime</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Free tools</h4>
+          <ul>
+            <li><a href="product-photo-background-remover.html">Product photo background remover</a></li>
+            <li><a href="transparent-png-maker.html">Transparent PNG maker</a></li>
+            <li><a href="remove-white-background.html">Remove white background</a></li>
+            <li><a href="profile-picture-background-remover.html">Profile picture background remover</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -141,5 +175,6 @@
 <script>
 (function(){var t=document.getElementById('navToggle'),n=document.getElementById('siteNav');if(t&&n){t.addEventListener('click',function(){var o=n.classList.toggle('open');t.setAttribute('aria-expanded',String(o));});n.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');t.setAttribute('aria-expanded','false');});});}})();
 </script>
+<script src="assets/consent.js" defer></script>
 </body>
 </html>

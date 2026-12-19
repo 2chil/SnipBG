@@ -3,6 +3,26 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Google Consent Mode v2 + Google tag (gtag.js) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    wait_for_update: 500
+  });
+  try {
+    if (localStorage.getItem('snipbg_consent') === 'granted') {
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+    }
+  } catch (e) {}
+  gtag('js', new Date());
+  gtag('config', 'G-DS02TPSSWM');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DS02TPSSWM"></script>
 <title>SnipBG — Free AI Background Remover, 100% in Your Browser (No Upload)</title>
 <meta name="description" content="Remove image backgrounds free in your browser. 100% on-device AI — no upload, no sign-up, no watermark. Full-resolution transparent PNG. Commercial use OK." />
 <link rel="canonical" href="https://2chil.github.io/SnipBG/" />
@@ -39,13 +59,19 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (web browser)",
       "browserRequirements": "Modern browser with WebAssembly (Chrome, Edge, Firefox, Safari)",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "offers": [
+        { "@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free" },
+        { "@type": "Offer", "name": "SnipBG Pro — Lifetime License", "price": "9", "priceCurrency": "USD", "url": "https://2chil.gumroad.com/l/snipbg-pro" }
+      ],
       "featureList": [
         "On-device AI background removal",
         "No image upload",
         "Full-resolution transparent PNG download",
         "Checkerboard, white and black preview backgrounds",
-        "Unlimited free use, no watermark"
+        "Unlimited free use, no watermark",
+        "Pro: batch removal with ZIP download (up to 30 images)",
+        "Pro: e-commerce product-photo presets (Amazon, Shopify, eBay, Etsy)",
+        "Pro: custom background colors and canvas sizes"
       ]
     },
     {
@@ -80,6 +106,16 @@
           "@type": "Question",
           "name": "Which AI model and license does SnipBG use?",
           "acceptedAnswer": { "@type": "Answer", "text": "SnipBG runs ISNet (DIS, general-use) — an Apache-2.0 licensed salient object segmentation model — as a quantized ONNX model through ONNX Runtime Web. It does not use non-commercial models such as RMBG." }
+        },
+        {
+          "@type": "Question",
+          "name": "What is SnipBG Pro and how much does it cost?",
+          "acceptedAnswer": { "@type": "Answer", "text": "SnipBG Pro is an optional one-time $9 lifetime license that adds batch background removal with a ZIP download, e-commerce product-photo presets (Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600, Etsy 2700×2025 on pure #FFFFFF), and custom background-color exports. The free single-image remover stays free forever." }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I activate a SnipBG Pro license key?",
+          "acceptedAnswer": { "@type": "Answer", "text": "After buying on Gumroad you receive a license key by email and on your Gumroad receipt. Open SnipBG, click Pro → Activate license, paste the key and press Activate. The key is verified with Gumroad's license API and Pro unlocks in that browser." }
         }
       ]
     }
@@ -104,6 +140,7 @@
     <nav class="site-nav" id="siteNav" aria-label="Main">
       <a href="#how">How it works</a>
       <a href="#why">Why SnipBG</a>
+      <a href="#pro">Pro</a>
       <a href="faq.html">FAQ</a>
       <a href="about.html">About</a>
       <a href="privacy.html">Privacy</a>
@@ -131,6 +168,12 @@
     <div class="container">
       <div class="tool-card">
         <div class="tool-body">
+          <div class="mode-tabs" role="tablist" aria-label="Tool mode">
+            <button type="button" class="mode-tab" id="tabSingle" role="tab" aria-controls="paneSingle" aria-selected="true">Single image <span class="pill pill-free">Free</span></button>
+            <button type="button" class="mode-tab" id="tabBatch" role="tab" aria-controls="paneBatch" aria-selected="false">Batch &amp; product presets <span class="pill pill-pro" id="batchProPill">Pro</span></button>
+          </div>
+
+          <div class="mode-pane active" id="paneSingle">
 
           <!-- ===== IDLE ===== -->
           <div class="panel active" id="panelIdle">
@@ -218,6 +261,53 @@
               <img id="originalImg" alt="Original image" hidden />
             </div>
             <div class="result-stats" id="resultStats"></div>
+            <div class="pro-export locked" id="proExport" data-pro-locked="true">
+              <div class="pro-export-head">
+                <span class="pill pill-pro">Pro</span>
+                <div>
+                  <strong>Custom background &amp; product preset export</strong>
+                  <span class="pro-export-sub" id="proExportSub">Unlock Pro to export this cutout on a color, or in an Amazon / Shopify / eBay / Etsy frame.</span>
+                </div>
+              </div>
+              <div class="pro-export-row">
+                <label class="field">
+                  <span>Background</span>
+                  <select id="exportBg" disabled>
+                    <option value="transparent">Transparent</option>
+                    <option value="white">White (#FFFFFF)</option>
+                    <option value="black">Black (#000000)</option>
+                    <option value="custom">Custom color…</option>
+                  </select>
+                </label>
+                <label class="field" id="exportColorField" hidden>
+                  <span>Color</span>
+                  <span class="color-row">
+                    <input type="color" id="exportColor" value="#ffffff" aria-label="Export background color" disabled />
+                    <input type="text" id="exportColorHex" value="#FFFFFF" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Export background color hex" disabled />
+                  </span>
+                </label>
+                <label class="field">
+                  <span>Preset</span>
+                  <select id="exportPreset" disabled>
+                    <option value="original">Original size</option>
+                    <option value="amazon">Amazon — 2000×2000, 85% fill</option>
+                    <option value="shopify">Shopify — 2048×2048, 85% fill</option>
+                    <option value="ebay">eBay — 1600×1600, 90% fill</option>
+                    <option value="etsy">Etsy — 2700×2025, 85% fill</option>
+                    <option value="custom">Custom size…</option>
+                  </select>
+                </label>
+                <span class="export-custom" id="exportCustomFields" hidden>
+                  <label class="field"><span>Width</span><input type="number" id="exportW" value="2000" min="64" max="6000" disabled /></label>
+                  <label class="field"><span>Height</span><input type="number" id="exportH" value="2000" min="64" max="6000" disabled /></label>
+                  <label class="field"><span>Fill %</span><input type="number" id="exportFill" value="85" min="30" max="100" disabled /></label>
+                </span>
+                <button type="button" class="btn btn-primary" id="btnExportPro">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  <span id="btnExportProLabel">Unlock Pro to export</span>
+                </button>
+              </div>
+            </div>
             <div class="result-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btnDownload">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 5-5m-5 5-5-5"/><path d="M4 20h16"/></svg>
@@ -241,13 +331,90 @@
             </div>
           </div>
 
+          </div><!-- /paneSingle -->
+
+          <!-- ===== BATCH (PRO) ===== -->
+          <div class="mode-pane" id="paneBatch">
+            <div class="batch-locked" id="batchLocked">
+              <span class="lock-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </span>
+              <h3>Batch removal, product presets &amp; background colors</h3>
+              <p>Drop multiple photos, remove every background on your device, and download them all as one ZIP. Add e-commerce frames — pure <code>#FFFFFF</code> at 2000×2000 (Amazon), 2048×2048 (Shopify), 1600×1600 (eBay) or 2700×2025 (Etsy) — and export cutouts on any custom background color.</p>
+              <ul class="lock-list">
+                <li>Batch background removal — up to 30 images per run + ZIP download</li>
+                <li>E-commerce product-photo presets with auto-centering &amp; padding</li>
+                <li>Custom background colors and canvas sizes</li>
+                <li>$9 one-time · lifetime license · works on every device you use</li>
+              </ul>
+              <div class="dz-actions">
+                <a class="btn btn-primary btn-lg" id="batchBuy" href="https://2chil.gumroad.com/l/snipbg-pro" target="_blank" rel="noopener" data-pro-buy="batch">Buy Pro — $9</a>
+                <button type="button" class="btn btn-ghost btn-lg" id="batchActivate" data-open-pro>Already bought? Activate license</button>
+              </div>
+              <p class="lock-more">The single-image remover stays free and unlimited — <a href="#tool" data-switch-single>go back to single image</a>.</p>
+            </div>
+
+            <div class="batch-app" id="batchApp" hidden>
+              <div class="batch-top">
+                <div class="batch-drop" id="batchDrop" role="button" tabindex="0" aria-label="Choose images for batch background removal">
+                  <div class="dz-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/></svg>
+                  </div>
+                  <div class="dz-title">Drop product photos here</div>
+                  <div class="dz-sub">The backgrounds are removed on your device — images never leave your browser. Up to 30 files per batch, 50 MB each.</div>
+                  <div class="dz-actions">
+                    <button type="button" class="btn btn-primary" id="btnBatchChoose">Choose images</button>
+                  </div>
+                  <input type="file" id="batchInput" class="visually-hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" />
+                </div>
+                <div class="batch-settings">
+                  <label class="field">
+                    <span>Output preset</span>
+                    <select id="batchPreset">
+                      <option value="amazon">Amazon main image — 2000×2000, #FFFFFF, 85% fill</option>
+                      <option value="shopify">Shopify product — 2048×2048, #FFFFFF, 85% fill</option>
+                      <option value="ebay">eBay — 1600×1600, #FFFFFF, 90% fill</option>
+                      <option value="etsy">Etsy — 2700×2025, #FFFFFF, 85% fill</option>
+                      <option value="transparent">Transparent PNG — original size</option>
+                      <option value="custom">Custom canvas…</option>
+                    </select>
+                  </label>
+                  <div class="batch-custom" id="batchCustom" hidden>
+                    <label class="field"><span>Width (px)</span><input type="number" id="batchW" value="2000" min="64" max="6000" /></label>
+                    <label class="field"><span>Height (px)</span><input type="number" id="batchH" value="2000" min="64" max="6000" /></label>
+                    <label class="field"><span>Subject fill (%)</span><input type="number" id="batchFill" value="85" min="30" max="100" /></label>
+                    <label class="field"><span>Background</span>
+                      <span class="color-row">
+                        <input type="color" id="batchColor" value="#ffffff" aria-label="Batch background color" />
+                        <input type="text" id="batchColorHex" value="#FFFFFF" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Batch background color hex" />
+                      </span>
+                    </label>
+                    <label class="check-row"><input type="checkbox" id="batchTransparent" /> <span>Transparent background</span></label>
+                  </div>
+                  <div class="batch-actions">
+                    <button type="button" class="btn btn-ghost" id="btnBatchClear" disabled>Clear list</button>
+                    <button type="button" class="btn btn-primary" id="btnBatchZip" disabled>Download ZIP</button>
+                  </div>
+                </div>
+              </div>
+              <div class="batch-progress" id="batchProgress" hidden>
+                <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="batchFillBar" style="width:0%"></div></div>
+                <div class="batch-progress-row">
+                  <span id="batchProgressText"></span>
+                  <button type="button" class="btn btn-ghost" id="btnBatchCancel">Cancel</button>
+                </div>
+              </div>
+              <ul class="batch-list" id="batchList" aria-live="polite"></ul>
+            </div>
+          </div>
+
           <div class="engine-line">
             <span class="engine-state"><span class="dot" id="engineDot"></span><span id="engineText">AI engine idle — loads on your first image (88 MB, cached after)</span></span>
             <span>100% on-device · WebAssembly / WebGPU</span>
           </div>
         </div>
       </div>
-      <p class="tool-foot-note">Free single-image removal · Full original resolution · No watermark · Your image never leaves this tab</p>
+      <p class="tool-foot-note">Free single-image removal · Full original resolution · No watermark · Your image never leaves this tab · Optional <a href="#pro">Pro ($9 lifetime)</a> for batch, presets &amp; colors</p>
     </div>
   </section>
 
@@ -313,8 +480,8 @@
         </div>
         <div class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg></div>
-          <h3>Free, with Pro coming later</h3>
-          <p>Single-image removal stays free forever. Batch ZIP, product-photo presets and background colors are planned as an optional Pro upgrade.</p>
+          <h3>Free, with an optional Pro</h3>
+          <p>Single-image removal stays free forever. Batch ZIP, product-photo presets and background colors are available as a $9 one-time Pro upgrade if you need them.</p>
         </div>
       </div>
 
@@ -369,6 +536,14 @@
           <summary>Which AI model and license does SnipBG use?</summary>
           <div class="faq-a"><p>SnipBG runs ISNet (DIS, general-use) — an Apache-2.0 licensed salient object segmentation model — as a quantized ONNX model through ONNX Runtime Web. It does not use non-commercial models such as RMBG.</p></div>
         </details>
+        <details class="faq-item">
+          <summary>What is SnipBG Pro and how much does it cost?</summary>
+          <div class="faq-a"><p>Pro is an optional one-time $9 lifetime license. It adds batch background removal with a ZIP download (up to 30 images), e-commerce product-photo presets (Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600, Etsy 2700×2025 on pure #FFFFFF) and custom background-color exports. The free single-image remover stays free forever.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>How do I activate a Pro license key?</summary>
+          <div class="faq-a"><p>After buying on Gumroad you receive a license key by email and on your Gumroad receipt. Open the <a href="#pro">Pro section</a>, click “Activate license”, paste the key and press Activate. The key is verified with Gumroad’s license API and Pro unlocks in that browser.</p></div>
+        </details>
       </div>
       <p style="text-align:center;margin-top:22px"><a href="faq.html">Read all questions →</a></p>
     </div>
@@ -377,26 +552,69 @@
   <section class="section" id="pro">
     <div class="container">
       <div class="section-head">
-        <span class="kicker">Coming soon · Pro</span>
-        <h2>Built for sellers and designers next</h2>
-        <p>The free single-image remover will stay free. Optional Pro features are on the roadmap:</p>
+        <span class="kicker">Pro · $9 one-time · Lifetime license</span>
+        <h2>Batch, product presets &amp; background colors</h2>
+        <p>The free single-image remover stays free and unlimited. Pro is an optional one-time upgrade for sellers and designers who process many photos:</p>
       </div>
       <div class="pro-grid">
         <div class="pro-card">
-          <span class="soon">Coming soon</span>
+          <span class="soon soon-live">Included</span>
           <h3>Batch removal + ZIP</h3>
-          <p>Drop dozens of photos, remove every background locally and download all transparent PNGs in one ZIP.</p>
+          <p>Drop up to 30 photos at once, remove every background locally and download all results in a single ZIP. Transparent PNGs, white frames or custom colors.</p>
         </div>
         <div class="pro-card">
-          <span class="soon">Coming soon</span>
+          <span class="soon soon-live">Included</span>
           <h3>Product-photo presets</h3>
-          <p>One-click white backgrounds sized for Amazon, Shopify and eBay listings (e.g. 2000 px, pure #FFFFFF).</p>
+          <p>One-click e-commerce frames: Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600 and Etsy 2700×2025 on pure #FFFFFF — subject auto-centered and padded to spec.</p>
         </div>
         <div class="pro-card">
-          <span class="soon">Coming soon</span>
-          <h3>Backgrounds &amp; shadows</h3>
-          <p>Composite the cutout over white, black, brand colors or a soft drop shadow, straight from the preview.</p>
+          <span class="soon soon-live">Included</span>
+          <h3>Custom backgrounds &amp; sizes</h3>
+          <p>Composite the cutout over white, black or any hex color, at the original resolution or on your own square canvas — for single images and batch.</p>
         </div>
+      </div>
+
+      <div class="pro-buy" id="proBuy">
+        <div class="pro-price">
+          <div class="pro-price-num">$9 <small>one-time</small></div>
+          <div class="pro-price-sub">Lifetime license · one key for every browser and device you use · future Pro updates included</div>
+        </div>
+        <div class="pro-buy-actions">
+          <a class="btn btn-primary btn-lg" id="proBuyBtn" href="https://2chil.gumroad.com/l/snipbg-pro" target="_blank" rel="noopener" data-pro-buy="section">Buy SnipBG Pro — $9</a>
+          <button type="button" class="btn btn-ghost btn-lg" id="proActivateBtn" data-open-pro>Already bought? Activate license</button>
+        </div>
+        <div class="pro-state" id="proState">
+          <span class="pro-state-dot" aria-hidden="true"></span><span id="proStateText">Pro is not active on this browser yet.</span>
+        </div>
+      </div>
+      <p class="pro-fineprint">Checkout is handled securely by Gumroad (card, PayPal and local methods; VAT may apply). License keys are verified with Gumroad’s license API — your images are never sent anywhere. Free single-image removal stays free forever.</p>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="guides" style="padding-top:48px;padding-bottom:48px">
+    <div class="container">
+      <div class="section-head">
+        <span class="kicker">Free guides &amp; tools</span>
+        <h2>More ways to snip a background</h2>
+        <p>Task-specific pages with tips — every one uses the same free on-device remover.</p>
+      </div>
+      <div class="grid-2">
+        <a class="card guide-card" href="product-photo-background-remover.html">
+          <h3>Product photo background remover</h3>
+          <p>Pure white #FFFFFF 2000×2000 listing images for Amazon, Shopify and eBay — plus tips for clean product cutouts.</p>
+        </a>
+        <a class="card guide-card" href="transparent-png-maker.html">
+          <h3>Transparent PNG maker</h3>
+          <p>Turn a photo, logo or screenshot into a transparent PNG in your browser, at full original resolution.</p>
+        </a>
+        <a class="card guide-card" href="remove-white-background.html">
+          <h3>Remove white background</h3>
+          <p>Strip a white or light background off photos, logos and product shots automatically — no magic wand.</p>
+        </a>
+        <a class="card guide-card" href="profile-picture-background-remover.html">
+          <h3>Profile picture background remover</h3>
+          <p>Clean headshots for LinkedIn, Instagram, X and résumés — transparent PNG or a solid color, no upload.</p>
+        </a>
       </div>
     </div>
   </section>
@@ -432,7 +650,16 @@
           <ul>
             <li><a href="index.html#tool">Background remover</a></li>
             <li><a href="index.html#how">How it works</a></li>
-            <li><a href="index.html#pro">Pro (coming soon)</a></li>
+            <li><a href="index.html#pro">Pro — $9 lifetime</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Free tools</h4>
+          <ul>
+            <li><a href="product-photo-background-remover.html">Product photo background remover</a></li>
+            <li><a href="transparent-png-maker.html">Transparent PNG maker</a></li>
+            <li><a href="remove-white-background.html">Remove white background</a></li>
+            <li><a href="profile-picture-background-remover.html">Profile picture background remover</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -460,6 +687,42 @@
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== PRO ACTIVATION MODAL ===== -->
+<div class="modal-backdrop" id="proModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+    <button type="button" class="modal-close" id="btnProClose" aria-label="Close">×</button>
+    <span class="pill pill-pro">Pro</span>
+    <h2 id="proModalTitle">Unlock SnipBG Pro — $9 lifetime</h2>
+    <p class="modal-lead">One-time payment. One license key works on every browser and device you use.</p>
+    <ul class="modal-features">
+      <li>Batch background removal — up to 30 images per run + ZIP download</li>
+      <li>E-commerce product-photo presets — Amazon 2000×2000, Shopify 2048×2048, eBay 1600×1600, Etsy 2700×2025 on pure #FFFFFF</li>
+      <li>Custom background colors &amp; canvas sizes for single images and batch</li>
+      <li>The free single-image remover stays free forever</li>
+    </ul>
+    <div class="modal-buy-row">
+      <a class="btn btn-primary btn-lg" id="modalBuyBtn" href="https://2chil.gumroad.com/l/snipbg-pro" target="_blank" rel="noopener" data-pro-buy="modal">Buy on Gumroad — $9</a>
+      <span class="modal-buy-note">Opens Gumroad checkout in a new tab. Your key appears on the receipt and by email.</span>
+    </div>
+    <div class="modal-divider"><span>Already bought? Activate your license</span></div>
+    <div class="modal-activate" id="modalActivate">
+      <label class="field">
+        <span>License key</span>
+        <input type="text" id="licenseKeyInput" placeholder="Paste your Gumroad license key" autocomplete="off" spellcheck="false" />
+      </label>
+      <button type="button" class="btn btn-primary" id="btnActivate">Activate license</button>
+    </div>
+    <p class="license-status" id="licenseStatus" role="status" aria-live="polite"></p>
+    <div class="modal-active" id="modalActive" hidden>
+      <p><strong>Pro is active on this browser.</strong></p>
+      <p class="modal-active-key" id="modalActiveKey"></p>
+      <button type="button" class="btn btn-ghost" id="btnDeactivate">Deactivate this browser</button>
+    </div>
+  </div>
+</div>
+
 <script type="module" src="assets/app.js"></script>
+<script src="assets/consent.js" defer></script>
 </body>
 </html>

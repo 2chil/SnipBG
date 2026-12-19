@@ -21,8 +21,10 @@ import sys
 import threading
 import time
 import urllib.parse
+import zipfile
+import xml.etree.ElementTree as ET
 
-from PIL import Image
+from PIL import Image, ImageChops
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent          # site/ (repo root)
@@ -35,7 +37,30 @@ ALLOWED_HOSTS = {
     "cdn.jsdelivr.net",
     "huggingface.co", "cdn-lfs.huggingface.co", "cdn-lfs.hf.co",
     "us.aws.cdn.hf.co", "cas-bridge.xethub.hf.co", "xethub.hf.co",
+    "www.googletagmanager.com", "googletagmanager.com",
+    "www.google-analytics.com", "google-analytics.com",
+    "region1.google-analytics.com", "region1.analytics.google.com",
+    "analytics.google.com",
+    "api.gumroad.com",
 }
+GA_SUFFIXES = ("google-analytics.com", "analytics.google.com")
+
+
+def is_ga_host(host):
+    return any(host == s or host.endswith("." + s) or host.endswith(s) for s in GA_SUFFIXES)
+
+
+def non_white_bbox(png_path, threshold=14):
+    """Bounding box of pixels that differ from pure white by more than threshold."""
+    im = Image.open(png_path).convert("RGB")
+    diff = ImageChops.difference(im, Image.new("RGB", im.size, (255, 255, 255))).convert("L")
+    mask = diff.point(lambda v: 255 if v > threshold else 0)
+    return mask.getbbox()
+
+
+def pixel(png_path, x, y):
+    im = Image.open(png_path)
+    return im.getpixel((x, y))
 
 results = []
 
@@ -124,6 +149,29 @@ async def run():
             check(f"hero/tool contains '{phrase}'", phrase in body_text)
         check("dropzone visible", await page.is_visible("#dropzone"))
         check("file input accepts images", "image" in (await page.get_attribute("#fileInput", "accept") or ""))
+
+        # ---------- 1b. GA4 + Consent Mode v2 + cookie banner ----------
+        await page.wait_for_function("() => typeof window.gtag === 'function'", timeout=10_000)
+        dl0 = await page.evaluate("window.dataLayer.map(a => Array.from(a).map(x => (x && typeof x === 'object' && !(x instanceof Date)) ? Object.assign({}, x) : (x instanceof Date ? 'DATE' : x)))")
+        default_entry = next((e for e in dl0 if len(e) >= 3 and e[0] == "consent" and e[1] == "default"), None)
+        check("Consent Mode v2 default is denied before any tag config",
+              bool(default_entry) and default_entry[2].get("analytics_storage") == "denied" and default_entry[2].get("ad_storage") == "denied",
+              json.dumps(default_entry[2] if default_entry else None))
+        config_entry = next((e for e in dl0 if len(e) >= 2 and e[0] == "config"), None)
+        check("GA4 tag configured with measurement ID G-DS02TPSSWM", bool(config_entry) and config_entry[1] == "G-DS02TPSSWM", str(config_entry))
+        idx_default = next((i for i, e in enumerate(dl0) if len(e) >= 2 and e[0] == "consent" and e[1] == "default"), 99)
+        idx_config = next((i for i, e in enumerate(dl0) if len(e) >= 1 and e[0] == "config"), 99)
+        check("consent default is queued before gtag config", idx_default < idx_config, f"default@{idx_default} config@{idx_config}")
+        check("cookie consent banner shown on first visit", await page.is_visible("#cookie-banner"))
+        banner_text = await page.inner_text("#cookie-banner")
+        check("banner explains analytics + links privacy policy", "Google Analytics" in banner_text and "images" in banner_text and await page.locator('#cookie-banner a[href="privacy.html#cookies"]').count() == 1, banner_text[:120])
+        await page.click('[data-consent-choice="denied"]')
+        await page.wait_for_function("() => document.getElementById('cookie-banner').hidden", timeout=5_000)
+        check("Decline hides banner and stores denied choice", await page.evaluate("localStorage.getItem('snipbg_consent')") == "denied")
+        dl1 = await page.evaluate("window.dataLayer.map(a => Array.from(a).map(x => (x && typeof x === 'object' && !(x instanceof Date)) ? Object.assign({}, x) : (x instanceof Date ? 'DATE' : x)))")
+        upd = next((e for e in dl1 if len(e) >= 3 and e[0] == "consent" and e[1] == "update"), None)
+        check("Decline sends consent update analytics_storage=denied", bool(upd) and upd[2].get("analytics_storage") == "denied", str(upd))
+        check("footer Cookie settings button injected by consent.js", await page.locator(".site-footer [data-cookie-settings]").count() == 1)
         await page.screenshot(path=str(SHOTS / "e2e-initial.png"))
 
         # ---------- 2. upload sample photo ----------
@@ -297,9 +345,227 @@ async def run():
         await page.click("#btnErrorNew")
         check("error panel can return to the picker", await page.evaluate("document.getElementById('panelIdle').classList.contains('active')"))
 
+        # ---------- 8b. Pro gate, Gumroad license activation (API mocked) ----------
+        dl_before_reload = await page.evaluate("window.dataLayer.filter(a => a[0] === 'event').map(a => ({name: a[1], params: a[2] || {}}))")
+        gate = await page.evaluate("window.SnipBG.state.pro.active")
+        check("Pro is locked by default (no license)", gate is False)
+        buy_href = await page.get_attribute("#proBuyBtn", "href")
+        buy_text = await page.inner_text("#proBuyBtn")
+        check("Pro section shows real Gumroad buy link ($9)", buy_href == "https://2chil.gumroad.com/l/snipbg-pro" and "$9" in buy_text, f"{buy_text} -> {buy_href}")
+        check("no 'coming soon' wording remains on Pro", "coming soon" not in (await page.inner_text("body")).lower())
+        await page.click("#tabBatch")
+        check("Batch tab shows locked Pro paywall when not licensed", await page.is_visible("#batchLocked") and not await page.is_visible("#batchApp"))
+        check("locked batch panel links to Gumroad and $9 price", await page.get_attribute("#batchBuy", "href") == "https://2chil.gumroad.com/l/snipbg-pro" and "$9" in (await page.inner_text("#batchLocked")))
+        await page.click("#batchActivate")
+        await page.wait_for_function("() => !document.getElementById('proModal').hidden", timeout=5_000)
+        check("Activate license button opens the Pro modal", await page.is_visible("#proModal"))
+        check("Pro modal has Gumroad buy link and license input", await page.get_attribute("#modalBuyBtn", "href") == "https://2chil.gumroad.com/l/snipbg-pro" and await page.is_visible("#licenseKeyInput"))
+
+        verify_calls = []
+        async def handle_verify(route):
+            body = route.request.post_data or ""
+            verify_calls.append((route.request.method, body))
+            if "TEST-VALID-KEY-1234" in body:
+                await route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                    "success": True,
+                    "purchase": {"product_id": "m3ZDNpkjfKKnuYFsqM86hQ==", "license_key": "TEST-VALID-KEY-1234", "email": "buyer@example.com",
+                                 "refunded": False, "chargebacked": False, "disputed": False, "product_name": "SnipBG Pro — Lifetime License"}
+                }))
+            else:
+                # Same JSON body Gumroad returns (with HTTP 404); 200 here keeps the browser console clean.
+                await route.fulfill(status=200, content_type="application/json", body=json.dumps(
+                    {"success": False, "message": "That license does not exist for the provided product."}))
+        await page.route("https://api.gumroad.com/v2/licenses/verify", handle_verify)
+
+        await page.fill("#licenseKeyInput", "WRONG-KEY-0000")
+        await page.click("#btnActivate")
+        await page.wait_for_function("() => document.getElementById('licenseStatus').classList.contains('is-error')", timeout=10_000)
+        err_txt = await page.inner_text("#licenseStatus")
+        check("invalid license key shows a clear error and stays locked", "recognized" in err_txt and await page.evaluate("window.SnipBG.state.pro.active") is False, err_txt)
+        check("license verify call posts product_id + key to Gumroad API", bool(verify_calls) and "product_id=m3ZDNpkjfKKnuYFsqM86hQ%3D%3D" in verify_calls[-1][1] and "license_key=WRONG-KEY-0000" in verify_calls[-1][1] and "increment_uses_count=false" in verify_calls[-1][1], verify_calls[-1][1][:120])
+
+        await page.fill("#licenseKeyInput", "TEST-VALID-KEY-1234")
+        await page.click("#btnActivate")
+        await page.wait_for_function("() => window.SnipBG.state.pro.active === true", timeout=10_000)
+        ok_txt = await page.inner_text("#licenseStatus")
+        check("valid Gumroad license activates Pro", "unlocked" in ok_txt.lower(), ok_txt)
+        stored = await page.evaluate("localStorage.getItem('snipbg_pro_license')")
+        check("license persisted in localStorage keyed to product ID", bool(stored) and "TEST-VALID-KEY-1234" in stored and "m3ZDNpkjfKKnuYFsqM86hQ==" in stored)
+        check("batch mode unlocks after activation", await page.is_visible("#batchApp") and not await page.is_visible("#batchLocked"))
+        check("Pro status shown in Pro section and tab pill", "active" in (await page.inner_text("#proState")).lower() and (await page.inner_text("#batchProPill")).strip().lower() == "unlocked", await page.inner_text("#proState"))
+        act_ev = await page.evaluate("window.dataLayer.filter(a => a[0] === 'event' && a[1] === 'pro_activate').map(a => a[2])")
+        check("pro_activate GA4 event sent with result=success", any((e or {}).get("result") == "success" for e in act_ev), str(act_ev))
+        gate_ev = await page.evaluate("window.dataLayer.filter(a => a[0] === 'event' && a[1] === 'pro_gate_click').map(a => a[2])")
+        check("pro_gate_click GA4 event sent when locked features are opened", len(gate_ev) >= 1, str(gate_ev))
+        await page.click("#btnProClose")
+
+        print("[run] opening a fresh page: Pro license should persist …", flush=True)
+        await page.close()
+        page = await context.new_page()
+        page.on("request", lambda r: requests_log.append((r.method, r.url, r.resource_type)))
+        page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: page_errors.append(str(e)))
+        page.on("requestfailed", lambda r: failed_requests.append((r.url, r.failure)))
+        await page.goto(base + "/", wait_until="load")
+        check("Pro stays active in a fresh page (stored license)", await page.evaluate("window.SnipBG.state.pro.active") is True)
+        check("Pro license survives without another API call on reload", len(verify_calls) == 2, f"verify_calls={len(verify_calls)}")
+        check("export controls enabled for licensed Pro", await page.evaluate("!document.getElementById('exportBg').disabled && !document.getElementById('exportPreset').disabled"))
+
+        # ---------- 8c. Pro custom background color export ----------
+        print("[run] uploading sample-person.jpg (Pro export tests) …", flush=True)
+        await page.set_input_files("#fileInput", str(FIX / "sample-person.jpg"))
+        await wait_for_result(page)
+        await page.select_option("#exportBg", "custom")
+        await page.fill("#exportColorHex", "#1e88e5")
+        toggle = await page.evaluate("() => ({cls: document.getElementById('stage').className, tag: document.getElementById('stageTag').textContent})")
+        check("custom export color previews live on the stage", "bg-custom" in toggle["cls"] and toggle["tag"] == "Cutout · Custom #1E88E5", json.dumps(toggle))
+        async with page.expect_download(timeout=60_000) as dcol_info:
+            await page.click("#btnExportPro")
+        dcol = await dcol_info.value
+        col_path = SHOTS / "e2e-export-color.png"
+        await dcol.save_as(str(col_path))
+        cst = alpha_stats(col_path)
+        corner = pixel(col_path, 0, 0)
+        center = pixel(col_path, 512, 341)
+        check("Pro custom-color export filename + size", dcol.suggested_filename == "sample-person-bg-1e88e5.png" and cst["size"] == (1024, 683) and cst["mode"] == "RGBA", f"{dcol.suggested_filename} {cst['mode']} {cst['size']}")
+        check("custom-color export fills #1E88E5 behind the cutout", all(abs(corner[i] - v) <= 3 for i, v in enumerate((30, 136, 229))) and corner[3] == 255 and center[3] == 255, f"corner={corner} center={center}")
+
+        # ---------- 8d. Pro e-commerce preset export (Amazon 2000×2000 #FFFFFF) ----------
+        await page.select_option("#exportPreset", "amazon")
+        auto_bg = await page.input_value("#exportBg")
+        check("choosing a product preset switches background to white", auto_bg == "white", auto_bg)
+        async with page.expect_download(timeout=60_000) as damz_info:
+            await page.click("#btnExportPro")
+        damz = await damz_info.value
+        amz_path = SHOTS / "e2e-export-amazon.png"
+        await damz.save_as(str(amz_path))
+        ast_ = alpha_stats(amz_path)
+        abox = non_white_bbox(amz_path)
+        amz_corner = pixel(amz_path, 0, 0)
+        check("Amazon preset downloads 2000×2000 PNG", damz.suggested_filename == "sample-person-amazon-2000x2000.png" and ast_["size"] == (2000, 2000), f"{damz.suggested_filename} {ast_['size']} {ast_['mode']}")
+        bw, bh = abox[2] - abox[0], abox[3] - abox[1]
+        acx, acy = (abox[0] + abox[2]) / 2, (abox[1] + abox[3]) / 2
+        check("Amazon preset background is pure #FFFFFF", amz_corner[:3] == (255, 255, 255) and (len(amz_corner) == 3 or amz_corner[3] == 255), f"corner={amz_corner}")
+        check("Amazon preset centers subject at ~85% fill", 1680 <= max(bw, bh) <= 1720 and abs(acx - 1000) <= 6 and abs(acy - 1000) <= 6, f"bbox={abox} max={max(bw, bh)} center=({acx:.1f},{acy:.1f})")
+
+        # ---------- 8e. Pro batch removal + ZIP (Amazon preset, 2 photos) ----------
+        print("[run] batch: 2 product photos with Amazon preset …", flush=True)
+        await page.click("#tabBatch")
+        await page.select_option("#batchPreset", "amazon")
+        await page.set_input_files("#batchInput", [str(FIX / "sample-person.jpg"), str(FIX / "sample-product.jpg")])
+        await page.wait_for_function("() => window.SnipBG.state.batch.status === 'done'", timeout=300_000)
+        bs = await page.evaluate("window.SnipBG.state.batch")
+        check("batch processed both photos with Amazon preset", bs["total"] == 2 and bs["done"] == 2 and bs["failed"] == 0 and bs["preset"] == "amazon", json.dumps({k: bs[k] for k in ('total', 'done', 'failed', 'preset', 'seconds')}))
+        check("batch items render 2000×2000 outputs", all(it["status"] == "done" and it["outW"] == 2000 and it["outH"] == 2000 and it["outName"].endswith("-amazon-2000x2000.png") for it in bs["items"]), json.dumps([(it["name"], it["outW"], it["outH"], it["outName"]) for it in bs["items"]]))
+        check("batch list shows 2 completed rows", await page.locator(".batch-item").count() == 2 and await page.locator('.batch-chip[data-chip="done"]').count() == 2)
+        async with page.expect_download(timeout=60_000) as zinfo:
+            await page.click("#btnBatchZip")
+        zdl = await zinfo.value
+        zip_path = SHOTS / "e2e-batch-amazon.zip"
+        await zdl.save_as(str(zip_path))
+        zf = zipfile.ZipFile(zip_path)
+        zip_names = sorted(zf.namelist())
+        check("ZIP download named per preset and is a valid archive", zdl.suggested_filename == "snipbg-batch-amazon.zip" and zf.testzip() is None, f"{zdl.suggested_filename} names={zip_names}")
+        check("ZIP contains the 2 expected PNG files", zip_names == ["sample-person-amazon-2000x2000.png", "sample-product-amazon-2000x2000.png"], str(zip_names))
+        zmetas = []
+        z_ok = True
+        for n in zip_names:
+            zp = SHOTS / ("e2e-zip-" + n)
+            zp.write_bytes(zf.read(n))
+            im = Image.open(zp)
+            box = non_white_bbox(zp)
+            zmetas.append((n, im.size, im.mode, box, pixel(zp, 0, 0)))
+            if im.size != (2000, 2000) or pixel(zp, 0, 0)[:3] != (255, 255, 255):
+                z_ok = False
+            if not (1680 <= max(box[2] - box[0], box[3] - box[1]) <= 1720):
+                z_ok = False
+        check("ZIP PNGs are 2000×2000, pure white, subject ~85% centered", z_ok, str(zmetas))
+        zip_ev = await page.evaluate("window.dataLayer.filter(a => a[0] === 'event' && a[1] === 'zip_download').map(a => a[2])")
+        check("zip_download GA4 event sent with file_count=2", any((e or {}).get("file_count") == 2 and (e or {}).get("pro") is True for e in zip_ev), str(zip_ev))
+
+        # batch transparent preset (1 file) → per-item PNG download
+        print("[run] batch: 1 photo with transparent preset …", flush=True)
+        await page.select_option("#batchPreset", "transparent")
+        await page.set_input_files("#batchInput", [str(FIX / "sample-product.jpg")])
+        await page.wait_for_function("() => window.SnipBG.state.batch.status === 'done' && window.SnipBG.state.batch.preset === 'transparent'", timeout=300_000)
+        bs2 = await page.evaluate("window.SnipBG.state.batch")
+        check("batch transparent preset outputs original-size PNG", bs2["total"] == 1 and bs2["done"] == 1 and bs2["items"][0]["outW"] == 1024 and bs2["items"][0]["outH"] == 683 and bs2["items"][0]["outName"] == "sample-product-nobg.png", json.dumps(bs2["items"]))
+        async with page.expect_download(timeout=30_000) as pit_info:
+            await page.click(".batch-download")
+        pit = await pit_info.value
+        pit_path = SHOTS / "e2e-batch-transparent-item.png"
+        await pit.save_as(str(pit_path))
+        pst = alpha_stats(pit_path)
+        check("batch transparent item is an RGBA PNG with real transparency", pit.suggested_filename == "sample-product-nobg.png" and pst["mode"] == "RGBA" and pst["size"] == (1024, 683) and pst.get("transparent_ratio", 0) > 0.20 and pst.get("opaque_ratio", 0) > 0.10, f"{pst}")
+
+        ev_after = await page.evaluate("(window.dataLayer || []).filter(a => a[0] === 'event').map(a => ({name: a[1], params: a[2] || {}}))")
+        ev_names = {e["name"] for e in ev_after}
+        check("GA4 conversion events pushed after fresh page (bg_remove, download, batch, zip)",
+              {"bg_remove_start", "bg_remove_complete", "download_png", "batch_start", "batch_complete", "zip_download"} <= ev_names, str(sorted(ev_names)))
+        await page.click("#tabSingle")
+
+        # ---------- 8f. long-tail SEO pages, sitemap, verification file, consent Accept path ----------
+        seo_pages = ["product-photo-background-remover.html", "transparent-png-maker.html", "remove-white-background.html", "profile-picture-background-remover.html"]
+        for path in seo_pages:
+            r = await context.request.get(base + "/" + path)
+            txt = await r.text() if r.status == 200 else ""
+            await page.goto(base + "/" + path, wait_until="load")
+            body_txt = await page.inner_text("body")
+            h1s = await page.locator("h1").count()
+            ld_ok = await page.evaluate("() => { const s = document.querySelector('script[type=\"application/ld+json\"]'); if (!s) return false; try { const d = JSON.parse(s.textContent); const g = d['@graph'] || []; return g.some(x => x['@type'] === 'FAQPage') && g.some(x => x['@type'] === 'BreadcrumbList'); } catch(e) { return false; } }")
+            check(f"SEO page {path}: HTTP 200 with unique title, single H1, rich content",
+                  r.status == 200 and "SnipBG" in txt and h1s == 1 and len(body_txt) > 2500 and f'<link rel="canonical" href="https://2chil.github.io/SnipBG/{path}"' in txt, f"status={r.status} h1={h1s} chars={len(body_txt)}")
+            check(f"SEO page {path}: FAQPage + Breadcrumb JSON-LD and GA4/consent tags", ld_ok and txt.count("G-DS02TPSSWM") >= 2 and "'consent', 'default'" in txt and "analytics_storage: 'denied'" in txt and 'src="assets/consent.js"' in txt)
+            links = await page.evaluate("() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => h && !h.startsWith('http') && !h.startsWith('mailto:') && !h.startsWith('#'))")
+            broken = []
+            for h in sorted(set(links)):
+                path_only = h.split('#')[0]
+                if not path_only:
+                    continue
+                rr = await context.request.get(urllib.parse.urljoin(base + "/" + path, path_only))
+                if rr.status != 200:
+                    broken.append((h, rr.status))
+            check(f"SEO page {path}: all internal links resolve", not broken, f"{len(set(links))} links" + (f" broken={broken}" if broken else ""))
+
+        await page.goto(base + "/", wait_until="load")
+        sm = await context.request.get(base + "/sitemap.xml")
+        sm_txt = await sm.text()
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [e.text for e in ET.fromstring(sm_txt).findall("s:url/s:loc", ns)]
+        prod = "https://2chil.github.io/SnipBG/"
+        check("sitemap.xml lists home + 4 long-tail pages + faq/about/privacy", sm.status == 200 and all(f"{prod}{p}" in locs for p in seo_pages) and prod in locs and f"{prod}faq.html" in locs and len(locs) == 8, f"{len(locs)} urls")
+        vr = await context.request.get(base + "/google3191348b2681486b.html")
+        check("Google Search Console verification file served", vr.status == 200 and "google-site-verification: google3191348b2681486b.html" in (await vr.text()), f"status={vr.status}")
+        cr = await context.request.get(base + "/assets/consent.js")
+        check("consent.js served", cr.status == 200, f"status={cr.status}")
+
+        # fresh context: Accept path + banner state after reload (light page, no model)
+        ctx2 = await browser.new_context(viewport={"width": 1280, "height": 1000})
+        p2 = await ctx2.new_page()
+        p2_errors = []
+        p2.on("pageerror", lambda e: p2_errors.append(str(e)))
+        await p2.goto(base + "/transparent-png-maker.html", wait_until="load")
+        check("fresh visitor sees consent banner on SEO page", await p2.is_visible("#cookie-banner"))
+        await p2.click('[data-consent-choice="granted"]')
+        await p2.wait_for_function("() => document.getElementById('cookie-banner').hidden", timeout=5_000)
+        check("Accept stores granted choice in localStorage", await p2.evaluate("localStorage.getItem('snipbg_consent')") == "granted")
+        dl_a = await p2.evaluate("window.dataLayer.map(a => Array.from(a).map(x => (x && typeof x === 'object' && !(x instanceof Date)) ? Object.assign({}, x) : (x instanceof Date ? 'DATE' : x)))")
+        check("Accept sends consent update analytics_storage=granted", any(len(e) >= 3 and e[0] == "consent" and e[1] == "update" and e[2].get("analytics_storage") == "granted" for e in dl_a), str(dl_a[-1] if dl_a else None))
+        await p2.reload(wait_until="load")
+        await p2.wait_for_timeout(400)
+        dl_b = await p2.evaluate("window.dataLayer.map(a => Array.from(a).map(x => (x && typeof x === 'object' && !(x instanceof Date)) ? Object.assign({}, x) : (x instanceof Date ? 'DATE' : x)))")
+        kinds = [(e[0], e[1]) for e in dl_b if len(e) >= 2 and e[0] in ("consent", "config")]
+        check("saved Accept is restored: default denied → update granted → config order", kinds[:3] == [("consent", "default"), ("consent", "update"), ("config", "G-DS02TPSSWM")] and dl_b[1][2].get("analytics_storage") == "granted", str(kinds[:4]))
+        check("banner stays hidden after choice is saved", await p2.evaluate("document.getElementById('cookie-banner').hidden"))
+        check("SEO page has no JS errors", len(p2_errors) == 0, "; ".join(p2_errors[:2]))
+        await ctx2.close()
+
         # ---------- 9. static pages & internal links ----------
         for path in ["/faq.html", "/about.html", "/privacy.html", "/404.html", "/robots.txt", "/sitemap.xml",
-                     "/assets/style.css", "/assets/app.js", "/assets/favicon.svg", "/assets/og-image.png"]:
+                     "/assets/style.css", "/assets/app.js", "/assets/favicon.svg", "/assets/og-image.png",
+                     "/assets/consent.js", "/google3191348b2681486b.html",
+                     "/product-photo-background-remover.html", "/transparent-png-maker.html",
+                     "/remove-white-background.html", "/profile-picture-background-remover.html"]:
             r = await context.request.get(base + path)
             check(f"GET {path} → 200", r.status == 200, f"status={r.status} type={r.headers.get('content-type', '')[:30]}")
 
@@ -327,10 +593,15 @@ async def run():
 
         # ---------- 10. privacy: no uploads / no unexpected hosts ----------
         methods = sorted({m for m, u, t in requests_log})
-        check("no POST/PUT upload requests sent", all(m in ("GET", "HEAD", "OPTIONS") for m in methods), f"methods={methods}")
+        verify_url = "https://api.gumroad.com/v2/licenses/verify"
+        non_ga_writes = [(m, u) for m, u, t in requests_log if m not in ("GET", "HEAD", "OPTIONS") and not is_ga_host(urllib.parse.urlparse(u).hostname or "") and not (m == "POST" and u.split("?")[0] == verify_url)]
+        ga_posts = [(m, u) for m, u, t in requests_log if m == "POST" and is_ga_host(urllib.parse.urlparse(u).hostname or "")]
+        check("no image upload requests sent (only GA collect + license verify POST)", not non_ga_writes, f"methods={methods} ga_posts={len(ga_posts)} other={non_ga_writes[:2]}")
         hosts = sorted({(urllib.parse.urlparse(u).hostname or "") for m, u, t in requests_log})
-        unexpected = [h for h in hosts if h not in ALLOWED_HOSTS and not h.endswith("huggingface.co") and not h.endswith("hf.co")]
-        check("all network hosts are expected (site, jsdelivr, huggingface)", not unexpected, f"hosts={hosts} unexpected={unexpected}")
+        unexpected = [h for h in hosts if h not in ALLOWED_HOSTS and not h.endswith("huggingface.co") and not h.endswith("hf.co") and not is_ga_host(h)]
+        check("all network hosts are expected (site, jsdelivr, huggingface, google analytics, gumroad verify)", not unexpected, f"hosts={hosts} unexpected={unexpected}")
+        gumroad_reqs = [(m, u) for m, u, t in requests_log if "api.gumroad.com" in u]
+        check("Gumroad API contacted only via the mocked license verify endpoint", all(m == "POST" and u.split("?")[0] == verify_url for m, u in gumroad_reqs) and len(gumroad_reqs) == 2, f"{len(gumroad_reqs)} requests")
         image_requests = [u for m, u, t in requests_log if "sample-person" in u or "sample-product" in u or "pasted-photo" in u]
         check("no sample image ever sent to a remote host", all(u.startswith(base) for u in image_requests), f"local only: {len(image_requests)}")
 

@@ -3,6 +3,26 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Google Consent Mode v2 + Google tag (gtag.js) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    wait_for_update: 500
+  });
+  try {
+    if (localStorage.getItem('snipbg_consent') === 'granted') {
+      gtag('consent', 'update', { analytics_storage: 'granted' });
+    }
+  } catch (e) {}
+  gtag('js', new Date());
+  gtag('config', 'G-DS02TPSSWM');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DS02TPSSWM"></script>
 <title>Privacy Policy — SnipBG</title>
 <meta name="description" content="SnipBG privacy policy: your images are processed entirely in your browser and are never uploaded. What network requests the page makes, what is cached locally, and how to clear it." />
 <link rel="canonical" href="https://2chil.github.io/SnipBG/privacy.html" />
@@ -31,6 +51,7 @@
     <nav class="site-nav" id="siteNav" aria-label="Main">
       <a href="index.html#how">How it works</a>
       <a href="index.html#why">Why SnipBG</a>
+      <a href="index.html#pro">Pro</a>
       <a href="faq.html">FAQ</a>
       <a href="about.html">About</a>
       <a href="privacy.html">Privacy</a>
@@ -51,11 +72,11 @@
     <p class="updated">Last updated: December 20, 2026</p>
 
     <div class="note">
-      <strong>Short version:</strong> Your images are processed entirely inside your browser tab. They are not uploaded to SnipBG or to anyone else. SnipBG has no accounts, no cookies, and no analytics or advertising scripts at launch. The only data that leaves your browser are ordinary requests for the page files and the one-time AI model download described below.
+      <strong>Short version:</strong> Your images are processed entirely inside your browser tab. They are not uploaded to SnipBG or to anyone else. SnipBG has no accounts. Anonymous Google Analytics page counts run only if you accept analytics cookies in the cookie banner (analytics storage is denied by default via Google Consent Mode v2; if you decline, only cookieless aggregated pings are sent and no cookie is set). If you buy or activate SnipBG Pro, your license key is verified with Gumroad and kept in your browser’s local storage on your device.
     </div>
 
     <h2>1. Your images</h2>
-    <p>When you add an image to SnipBG (by file picker, drag and drop, or clipboard paste), the file is read directly by your browser. It is decoded, analyzed by an AI model running locally on your device (WebAssembly or WebGPU), and exported as a PNG — all inside your browser’s memory. Your image is never sent over the network, stored on a server, or shared with any third party by SnipBG.</p>
+    <p>When you add an image to SnipBG (by file picker, drag and drop, or clipboard paste), the file is read directly by your browser. It is decoded, analyzed by an AI model running locally on your device (WebAssembly or WebGPU), and exported as a PNG — all inside your browser’s memory. Your image is never sent over the network, stored on a server, or shared with any third party by SnipBG. This applies to single-image removal, batch processing, product-photo presets and background-color exports alike.</p>
     <p>You can verify this yourself: open your browser’s Developer Tools (<code>F12</code>) → <strong>Network</strong> tab, then remove a background. You will see no request that carries your image.</p>
 
     <h2>2. Network requests the page makes</h2>
@@ -63,35 +84,47 @@
       <li><strong>SnipBG page files</strong> — HTML, CSS, JavaScript and the icon are served by GitHub Pages (<code>2chil.github.io</code>). GitHub may keep standard server logs (such as IP address and user agent) as described in <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub’s Privacy Statement</a>.</li>
       <li><strong>AI model files</strong> — on your first background removal, your browser downloads the ISNet general-use ONNX model (about 88 MB) from the Hugging Face CDN (<code>huggingface.co</code>). Hugging Face may log standard request information under its <a href="https://huggingface.co/privacy" rel="noopener">Privacy Policy</a>. The download contains no information about you or your image.</li>
       <li><strong>ONNX Runtime Web</strong> — the inference runtime (<code>onnxruntime-web</code>) is loaded from the jsDelivr CDN (<code>cdn.jsdelivr.net</code>). jsDelivr’s <a href="https://www.jsdelivr.com/privacy-policy-jsdelivr-net" rel="noopener">privacy policy</a> applies to that request.</li>
+      <li><strong>Google Analytics 4</strong> — the page loads Google’s tag (<code>googletagmanager.com/gtag/js</code>, measurement ID <code>G-DS02TPSSWM</code>) and sends page-view and usage events (for example “background removed”, “download”, “Pro clicked”) to Google Analytics (<code>google-analytics.com</code>). Events never include your image, a filename or any image content. With analytics storage denied (the default), Google Consent Mode sends only cookieless, aggregated pings; cookies are used only after you press <em>Accept</em>. See <a href="https://policies.google.com/privacy" rel="noopener">Google’s Privacy Policy</a>.</li>
+      <li><strong>Gumroad license verification</strong> — only when you activate a SnipBG Pro license key, your browser sends the key and SnipBG’s product ID to <code>api.gumroad.com/v2/licenses/verify</code> to confirm the purchase. A silent re-check may run if your saved license has not been checked for several days. No image or filename is involved. Gumroad’s <a href="https://gumroad.com/privacy" rel="noopener">Privacy Policy</a> applies.</li>
+      <li><strong>Gumroad checkout</strong> — if you click a “Buy Pro” link, <code>gumroad.com</code> (and its payment processors) handles the purchase under Gumroad’s own policies. SnipBG does not see your card details.</li>
     </ul>
-    <p>After the first run, the model is stored in your browser’s local cache and the page no longer needs to download it; the tool then works offline.</p>
+    <p>After the first run, the model is stored in your browser’s local cache and the page no longer needs to download it; the tool then works offline (except for Pro license activation and analytics, which are not needed for image editing).</p>
 
     <h2>3. What is stored on your device</h2>
     <ul>
       <li><strong>Cache Storage</strong> — the AI model file (about 88 MB) is stored in your browser’s Cache Storage under the name <code>snipbg-model-v1</code> so that later visits load instantly. It contains only model weights, no personal data.</li>
-      <li><strong>Memory</strong> — the image you are editing and its result exist only in your browser tab’s memory and are discarded when you close or reload the page.</li>
+      <li><strong>Memory</strong> — the images you are editing and their results exist only in your browser tab’s memory and are discarded when you close or reload the page.</li>
+      <li><strong>localStorage</strong> — two small keys may be stored on your device: <code>snipbg_consent</code> (your cookie choice: <code>granted</code> or <code>denied</code>) and, only if you activate Pro, <code>snipbg_pro_license</code> (your license key, product ID and activation date). Pro can be removed at any time with the <em>Deactivate this browser</em> button in the Pro dialog or by clearing site data.</li>
+      <li><strong>Cookies</strong> — Google Analytics may set first-party cookies (<code>_ga</code>, <code>_ga_…</code>) to distinguish visits, only after you press <em>Accept</em>. If you decline, no analytics cookie is set. SnipBG sets no cookies of its own and does not use fingerprinting.</li>
     </ul>
-    <p>SnipBG does not set cookies, does not use <code>localStorage</code>, and does not use fingerprinting. You can clear the cached model at any time through your browser’s site-data settings (Clear browsing data → Cached images and files) or by using a private window.</p>
+    <p>You can clear everything at any time through your browser’s site-data settings (Clear browsing data → Cached images and files / Site data) or by using a private window.</p>
 
-    <h2>4. Analytics, advertising and consent</h2>
-    <p>At launch, SnipBG includes no analytics, no advertising tags and no third-party trackers, so no consent banner is required. If analytics or advertising (for example Google AdSense) are added in the future, this policy will be updated before they are enabled, and consent will be requested where required by law (including the EEA, UK and Switzerland).</p>
+    <h2 id="cookies">4. Cookies, analytics and consent</h2>
+    <p id="cookies-note">SnipBG uses Google Consent Mode v2. Before any Google tag runs, the page sets advertising and analytics storage to <code>denied</code>. A cookie banner at the bottom of the page lets you choose:</p>
+    <ul>
+      <li><strong>Accept</strong> — analytics storage is updated to <code>granted</code> and Google Analytics 4 counts visits and basic usage events (page views, background removed, downloads, Pro clicks) for the measurement ID <code>G-DS02TPSSWM</code>.</li>
+      <li><strong>Decline</strong> — analytics storage stays <code>denied</code>; Google receives only cookieless aggregated pings and no analytics cookie is stored.</li>
+    </ul>
+    <p>Your choice is saved in <code>localStorage</code> under <code>snipbg_consent</code>. You can change it at any time with the <strong>Cookie settings</strong> button in the footer. Advertising signals (<code>ad_storage</code>, <code>ad_user_data</code>, <code>ad_personalization</code>) remain denied and SnipBG shows no ads. Analytics events never include image data, filenames or the contents of your files, and blocking analytics does not change how the background remover works.</p>
 
     <h2>5. Children’s privacy</h2>
     <p>SnipBG is a general-purpose image tool and is not directed at children under 13. Because the tool has no accounts and does not collect personal information, it does not knowingly collect personal data from children.</p>
 
     <h2>6. Your rights</h2>
-    <p>Because SnipBG does not collect or store personal data on a server, there is no SnipBG-held personal data to access, correct, export or delete. Requests to hosting providers (GitHub, Hugging Face, jsDelivr) are governed by their own policies linked above.</p>
+    <p>SnipBG does not collect or store personal data on a server of its own; your images and license key stay in your browser. For analytics data, you can decline or withdraw consent at any time via <strong>Cookie settings</strong>. Requests to hosting and service providers (GitHub, Hugging Face, jsDelivr, Google, Gumroad) are governed by their own policies linked above.</p>
 
     <h2>7. Changes to this policy</h2>
-    <p>If this policy changes, the “Last updated” date at the top of this page will change. Material changes (for example, adding a third-party script) will be described here before they take effect.</p>
+    <p>If this policy changes, the “Last updated” date at the top of this page will change. Material changes (for example, adding advertising or a new third-party script) will be described here before they take effect.</p>
 
     <h2>8. Contact</h2>
     <p>Questions or concerns about privacy can be raised through the project’s public issue tracker: <a href="https://github.com/2chil/SnipBG/issues" rel="noopener">github.com/2chil/SnipBG/issues</a>.</p>
 
-    <h2>9. Third-party components</h2>
+    <h2>9. Third-party components and services</h2>
     <ul>
       <li><strong>ISNet (DIS) general-use</strong> — Xuebin Qin et al., Apache License 2.0. ONNX conversion: <code>Ko033/isnet-general-use-onnx</code> (Apache-2.0), originally exported by the rembg project (MIT).</li>
       <li><strong>ONNX Runtime Web</strong> — Microsoft, MIT License.</li>
+      <li><strong>Google Analytics 4</strong> — Google LLC, used only with your consent as described in section 4.</li>
+      <li><strong>Gumroad</strong> — checkout and license verification for the optional SnipBG Pro lifetime license.</li>
       <li><strong>SnipBG site code</strong> — © 2026 SnipBG.</li>
     </ul>
   </article>
@@ -113,7 +146,16 @@
           <ul>
             <li><a href="index.html#tool">Background remover</a></li>
             <li><a href="index.html#how">How it works</a></li>
-            <li><a href="index.html#pro">Pro (coming soon)</a></li>
+            <li><a href="index.html#pro">Pro — $9 lifetime</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Free tools</h4>
+          <ul>
+            <li><a href="product-photo-background-remover.html">Product photo background remover</a></li>
+            <li><a href="transparent-png-maker.html">Transparent PNG maker</a></li>
+            <li><a href="remove-white-background.html">Remove white background</a></li>
+            <li><a href="profile-picture-background-remover.html">Profile picture background remover</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -143,5 +185,6 @@
 <script>
 (function(){var t=document.getElementById('navToggle'),n=document.getElementById('siteNav');if(t&&n){t.addEventListener('click',function(){var o=n.classList.toggle('open');t.setAttribute('aria-expanded',String(o));});n.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');t.setAttribute('aria-expanded','false');});});}})();
 </script>
+<script src="assets/consent.js" defer></script>
 </body>
 </html>

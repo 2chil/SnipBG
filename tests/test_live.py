@@ -13,8 +13,9 @@ import pathlib
 import sys
 import time
 import urllib.parse
+import zipfile
 
-from PIL import Image
+from PIL import Image, ImageChops
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -24,6 +25,17 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 LIVE = "https://2chil.github.io/SnipBG/"
 
 results = []
+GA_HOSTS = ("google-analytics.com", "analytics.google.com")
+
+
+def is_ga_host(host):
+    return any(host == s or host.endswith("." + s) for s in GA_HOSTS)
+
+
+def non_white_bbox(png_path, threshold=14):
+    im = Image.open(png_path).convert("RGB")
+    diff = ImageChops.difference(im, Image.new("RGB", im.size, (255, 255, 255))).convert("L")
+    return diff.point(lambda v: 255 if v > threshold else 0).getbbox()
 
 
 def check(name, ok, detail=""):
@@ -66,11 +78,34 @@ async def run():
         check("trust messages present on live page", all(s in body for s in ["No Uploads", "100% On-Device", "Commercial Use OK", "Free & Unlimited"]))
         check("app.js loaded live (SnipBG hook present)", await page.evaluate("typeof window.SnipBG === 'object'"))
 
+        # GA4 + Consent Mode v2 + cookie banner
+        await page.wait_for_function("() => typeof window.gtag === 'function'", timeout=10_000)
+        dl0 = await page.evaluate("window.dataLayer.map(a => Array.from(a).map(x => (x && typeof x === 'object' && !(x instanceof Date)) ? Object.assign({}, x) : (x instanceof Date ? 'DATE' : x)))")
+        dflt = next((e for e in dl0 if len(e) >= 3 and e[0] == "consent" and e[1] == "default"), None)
+        cfg = next((e for e in dl0 if len(e) >= 2 and e[0] == "config"), None)
+        check("live: Consent Mode v2 default denied + GA4 G-DS02TPSSWM configured", bool(dflt) and dflt[2].get("analytics_storage") == "denied" and bool(cfg) and cfg[1] == "G-DS02TPSSWM", str(cfg))
+        check("live: cookie consent banner shown on first visit", await page.is_visible("#cookie-banner"))
+        await page.click('[data-consent-choice="denied"]')
+        await page.wait_for_function("() => document.getElementById('cookie-banner').hidden", timeout=5_000)
+        check("live: Decline stores denied choice", await page.evaluate("localStorage.getItem('snipbg_consent')") == "denied")
+        check("live: Pro section has real Gumroad $9 buy link", await page.get_attribute("#proBuyBtn", "href") == "https://2chil.gumroad.com/l/snipbg-pro" and "$9" in (await page.inner_text("#proBuyBtn")))
+        check("live: 'coming soon' wording removed from Pro", "coming soon" not in body.lower())
+        await page.click("#tabBatch")
+        check("live: batch tab is locked for unlicensed visitors with Gumroad link", await page.is_visible("#batchLocked") and await page.get_attribute("#batchBuy", "href") == "https://2chil.gumroad.com/l/snipbg-pro")
+        await page.click("#tabSingle")
+
         # static pages on the live site
+        seo_pages = ["product-photo-background-remover.html", "transparent-png-maker.html", "remove-white-background.html", "profile-picture-background-remover.html"]
         for path in ["faq.html", "about.html", "privacy.html", "robots.txt", "sitemap.xml",
-                     "assets/app.js", "assets/style.css", "assets/og-image.png", "assets/favicon.svg"]:
+                     "assets/app.js", "assets/style.css", "assets/og-image.png", "assets/favicon.svg",
+                     "assets/consent.js", "google3191348b2681486b.html"] + seo_pages:
             r = await context.request.get(LIVE + path)
             check(f"live GET /{path} → 200", r.status == 200, f"status={r.status}")
+            if path in seo_pages:
+                t = await r.text()
+                check(f"live SEO page {path} has GA4 + consent + canonical", "G-DS02TPSSWM" in t and "assets/consent.js" in t and f'rel="canonical" href="{LIVE}{path}"' in t and "FAQPage" in t)
+        sm_txt = await (await context.request.get(LIVE + "sitemap.xml")).text()
+        check("live sitemap.xml lists the 4 new long-tail pages", all(f"{LIVE}{p}" in sm_txt for p in seo_pages))
 
         # install progress observer, then upload the sample portrait
         await page.evaluate(
@@ -124,6 +159,59 @@ async def run():
         tag = await page.inner_text("#stageTag")
         check("live preview background toggle works", tag == "Cutout · White", tag)
 
+        # Pro license activation (Gumroad verify mocked) + Amazon preset export
+        check("live: Pro export panel locked for unlicensed visitor", await page.get_attribute("#proExport", "data-pro-locked") == "true")
+        async def handle_verify(route):
+            body = route.request.post_data or ""
+            await route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                "success": "TEST-VALID-KEY-1234" in body,
+                "purchase": {"product_id": "m3ZDNpkjfKKnuYFsqM86hQ==", "license_key": "TEST-VALID-KEY-1234", "email": "buyer@example.com", "refunded": False},
+                "message": "That license does not exist for the provided product."}))
+        await page.route("https://api.gumroad.com/v2/licenses/verify", handle_verify)
+        await page.click("#proActivateBtn")
+        await page.wait_for_function("() => !document.getElementById('proModal').hidden", timeout=5_000)
+        await page.fill("#licenseKeyInput", "TEST-VALID-KEY-1234")
+        await page.click("#btnActivate")
+        await page.wait_for_function("() => window.SnipBG.state.pro.active === true", timeout=10_000)
+        check("live: Pro activates from a Gumroad license key", await page.evaluate("window.SnipBG.state.pro.active") is True)
+        await page.click("#btnProClose")
+        await page.select_option("#exportPreset", "amazon")
+        async with page.expect_download(timeout=60_000) as lamz_info:
+            await page.click("#btnExportPro")
+        lamz = await lamz_info.value
+        lamz_path = SHOTS / "live-export-amazon.png"
+        await lamz.save_as(str(lamz_path))
+        ast_ = alpha_stats(lamz_path)
+        abox = non_white_bbox(lamz_path)
+        corner = Image.open(lamz_path).convert("RGB").getpixel((0, 0))
+        bw, bh = abox[2] - abox[0], abox[3] - abox[1]
+        check("live: Amazon preset export is 2000×2000 on pure #FFFFFF", ast_["size"] == (2000, 2000) and corner == (255, 255, 255), f"{ast_['size']} corner={corner}")
+        check("live: Amazon preset centers subject at ~85% fill", 1680 <= max(bw, bh) <= 1720 and abs((abox[0] + abox[2]) / 2 - 1000) <= 6, f"bbox={abox}")
+
+        # live batch (2 photos, Amazon preset) + ZIP
+        await page.click("#tabBatch")
+        await page.select_option("#batchPreset", "amazon")
+        await page.set_input_files("#batchInput", [str(FIX / "sample-person.jpg"), str(FIX / "sample-product.jpg")])
+        await page.wait_for_function("() => window.SnipBG.state.batch.status === 'done'", timeout=300_000)
+        bstate = await page.evaluate("window.SnipBG.state.batch")
+        check("live: batch processed 2 photos with Amazon preset", bstate["total"] == 2 and bstate["done"] == 2 and bstate["failed"] == 0, json.dumps({k: bstate[k] for k in ("total", "done", "failed", "seconds")}))
+        async with page.expect_download(timeout=60_000) as lzip_info:
+            await page.click("#btnBatchZip")
+        lzip = await lzip_info.value
+        lzip_path = SHOTS / "live-batch-amazon.zip"
+        await lzip.save_as(str(lzip_path))
+        zf = zipfile.ZipFile(lzip_path)
+        znames = sorted(zf.namelist())
+        zok = zf.testzip() is None and len(znames) == 2
+        for n in znames:
+            zp = SHOTS / ("live-zip-" + n)
+            zp.write_bytes(zf.read(n))
+            im = Image.open(zp)
+            if im.size != (2000, 2000) or im.convert("RGB").getpixel((0, 0)) != (255, 255, 255):
+                zok = False
+        check("live: batch ZIP contains two valid 2000×2000 white PNGs", zok, str(znames))
+        await page.click("#tabSingle")
+
         await page.wait_for_timeout(3400)
         await page.evaluate("window.scrollTo(0, Math.max(0, document.getElementById('tool').getBoundingClientRect().top + window.scrollY - 76))")
         await page.wait_for_timeout(250)
@@ -131,9 +219,13 @@ async def run():
 
         hosts = sorted({(urllib.parse.urlparse(u).hostname or "") for m, u, t in requests_log})
         methods = sorted({m for m, u, t in requests_log})
-        check("live: no upload requests (GET only)", methods == ["GET"], f"methods={methods}")
-        check("live: only expected hosts contacted", set(hosts) <= {"", "2chil.github.io", "cdn.jsdelivr.net", "huggingface.co", "us.aws.cdn.hf.co", "cdn-lfs.huggingface.co", "cdn-lfs.hf.co", "cas-bridge.xethub.hf.co"},
-              f"hosts={hosts}")
+        verify_url = "https://api.gumroad.com/v2/licenses/verify"
+        bad_writes = [(m, u) for m, u, t in requests_log if m not in ("GET", "HEAD", "OPTIONS") and not is_ga_host(urllib.parse.urlparse(u).hostname or "") and not (m == "POST" and u.split("?")[0] == verify_url)]
+        check("live: no image upload requests (only GA collect + mocked license verify POST)", not bad_writes, f"methods={methods} bad={bad_writes[:2]}")
+        allowed_live = {"", "2chil.github.io", "cdn.jsdelivr.net", "huggingface.co", "us.aws.cdn.hf.co", "cdn-lfs.huggingface.co", "cdn-lfs.hf.co", "cas-bridge.xethub.hf.co",
+                        "www.googletagmanager.com", "www.google-analytics.com", "region1.google-analytics.com", "api.gumroad.com"}
+        unexpected = [h for h in hosts if h not in allowed_live and not is_ga_host(h)]
+        check("live: only expected hosts contacted", not unexpected, f"hosts={hosts} unexpected={unexpected}")
         arch = [u for m, u, t in requests_log if "SnipBG" in u or "assets/app.js" in u]
         check("live: app assets served from 2chil.github.io", any("2chil.github.io" in u for u in arch), f"{len(arch)} asset requests")
         check("live: zero page errors", len(page_errors) == 0, "; ".join(page_errors[:2]))
