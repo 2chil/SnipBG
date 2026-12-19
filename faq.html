@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FAQ — SnipBG Free Background Remover</title>
+<meta name="description" content="Frequently asked questions about SnipBG: is it free, are images uploaded, commercial use, supported formats, output resolution, the AI model and license, speed and offline use." />
+<link rel="canonical" href="https://2chil.github.io/SnipBG/faq.html" />
+<meta name="robots" content="index, follow" />
+<meta name="theme-color" content="#070910" />
+<meta property="og:site_name" content="SnipBG" />
+<meta property="og:title" content="FAQ — SnipBG Free Background Remover" />
+<meta property="og:description" content="Answers about privacy, commercial use, formats, resolution, the AI model and speed." />
+<meta property="og:url" content="https://2chil.github.io/SnipBG/faq.html" />
+<meta property="og:type" content="website" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="assets/style.css" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type":"Question","name":"Is SnipBG really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Single-image background removal is free and unlimited, with no watermark and no sign-up. The AI model runs on your own device, so there is no server cost per image. Optional Pro features (batch processing, product presets, background colours) are planned for later and will not replace the free single-image tool."}},
+    {"@type":"Question","name":"Are my images uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Your image is decoded, processed and exported entirely inside your browser tab. SnipBG does not send your image anywhere. The only network request is a one-time download of the AI model file (about 88 MB) from Hugging Face, plus the ONNX Runtime Web script from jsDelivr. You can verify this in your browser’s Developer Tools Network tab."}},
+    {"@type":"Question","name":"Do I need to create an account?","acceptedAnswer":{"@type":"Answer","text":"No account, email address or sign-up is needed. Open the page, add an image and download the result."}},
+    {"@type":"Question","name":"Can I use the results commercially?","acceptedAnswer":{"@type":"Answer","text":"Yes. SnipBG uses the ISNet (DIS) model under the Apache-2.0 license, which permits commercial use. The cutout PNG you create is yours to use, including in products, ads, listings and client work. Make sure you have the rights to the original photo you processed."}},
+    {"@type":"Question","name":"Which image formats are supported?","acceptedAnswer":{"@type":"Answer","text":"PNG, JPG/JPEG, WebP, GIF (the first frame), AVIF and BMP are accepted, up to 50 MB per file. The output is always a transparent PNG."}},
+    {"@type":"Question","name":"What resolution is the output?","acceptedAnswer":{"@type":"Answer","text":"A transparent PNG at the original resolution of your image, up to 8192 pixels on the longest side. Nothing is downscaled (images larger than 8192 px are reduced to 8192 px with a note on the result) and no watermark is added."}},
+    {"@type":"Question","name":"Why does the first run take longer?","acceptedAnswer":{"@type":"Answer","text":"The first time you remove a background, your browser downloads the AI model (about 88 MB) and stores it in its local cache. Later runs skip the download and start immediately."}},
+    {"@type":"Question","name":"Which AI model and license does SnipBG use?","acceptedAnswer":{"@type":"Answer","text":"SnipBG runs ISNet (DIS, general-use) — an Apache-2.0 licensed salient object segmentation model — as a quantized ONNX model through ONNX Runtime Web. It does not use non-commercial models such as RMBG-1.4 or RMBG-2.0."}},
+    {"@type":"Question","name":"Does it work offline?","acceptedAnswer":{"@type":"Answer","text":"After the first successful run the model is cached in your browser, so the tool works without an internet connection. The ONNX Runtime script also remains cached by the browser."}},
+    {"@type":"Question","name":"Does it work on phones?","acceptedAnswer":{"@type":"Answer","text":"Yes, but desktop browsers are recommended. On phones the CPU inference can take noticeably longer and very large images may run out of memory. Small and medium photos usually work."}},
+    {"@type":"Question","name":"Why do some edges or objects look wrong?","acceptedAnswer":{"@type":"Answer","text":"The model looks for the most salient subject. Low-contrast subjects, busy scenes with several objects, transparent objects and photos where the subject blends into the background can come out imperfect. A single clear main subject against a distinct background gives the best result. Hair and fur keep soft, partially transparent edges."}},
+    {"@type":"Question","name":"Is SnipBG an alternative to remove.bg?","acceptedAnswer":{"@type":"Answer","text":"SnipBG is a free, local alternative for the single-image use case: no upload, no account, no watermark and no resolution paywall. It does not offer an API or bulk processing yet."}}
+  ]
+}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="SnipBG home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20"/><path d="M8.1 15.9 20 4"/></svg>
+      </span>
+      <span>Snip<em>BG</em></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="site-nav" id="siteNav" aria-label="Main">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#why">Why SnipBG</a>
+      <a href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="index.html#tool" class="nav-cta">Remove background</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero">
+    <div class="container-narrow">
+      <h1>Frequently asked questions</h1>
+      <p>Everything about privacy, licensing, formats, speed and the AI model behind SnipBG.</p>
+    </div>
+  </section>
+
+  <section class="container-narrow" style="padding: 10px 0 70px">
+    <div class="faq-list">
+      <details class="faq-item" open>
+        <summary>Is SnipBG really free?</summary>
+        <div class="faq-a"><p>Yes. Single-image background removal is free and unlimited, with no watermark and no sign-up. The AI model runs on your own device, so there is no server cost per image. Optional Pro features (batch processing, product presets, background colours) are planned for later and will not replace the free single-image tool.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Are my images uploaded to a server?</summary>
+        <div class="faq-a"><p>No. Your image is decoded, processed and exported entirely inside your browser tab. SnipBG does not send your image anywhere. The only network request is a one-time download of the AI model file (about 88 MB) from Hugging Face, plus the ONNX Runtime Web script from jsDelivr. You can verify this in your browser’s Developer Tools <strong>Network</strong> tab — you will see no request carrying your image.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Do I need to create an account?</summary>
+        <div class="faq-a"><p>No account, email address or sign-up is needed. Open the page, add an image and download the result.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Can I use the results commercially?</summary>
+        <div class="faq-a"><p>Yes. SnipBG uses the ISNet (DIS) model under the Apache-2.0 license, which permits commercial use. The cutout PNG you create is yours to use, including in products, ads, listings and client work. Make sure you have the rights to the original photo you processed.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Which image formats are supported?</summary>
+        <div class="faq-a"><p>PNG, JPG/JPEG, WebP, GIF (the first frame), AVIF and BMP are accepted, up to 50 MB per file. The output is always a transparent PNG.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>What resolution is the output?</summary>
+        <div class="faq-a"><p>A transparent PNG at the original resolution of your image, up to 8192 pixels on the longest side. Nothing is downscaled (images larger than 8192 px are reduced to 8192 px with a note on the result) and no watermark is added.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Why does the first run take longer?</summary>
+        <div class="faq-a"><p>The first time you remove a background, your browser downloads the AI model (about 88 MB) and stores it in its local cache. Later runs skip the download and start immediately.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Which AI model and license does SnipBG use?</summary>
+        <div class="faq-a"><p>SnipBG runs <a href="https://github.com/xuebinqin/DIS" rel="noopener">ISNet (DIS, general-use)</a> — an Apache-2.0 licensed salient object segmentation model — as a quantized ONNX model through <a href="https://onnxruntime.ai/docs/tutorials/web/" rel="noopener">ONNX Runtime Web</a>. It does not use non-commercial models such as RMBG-1.4 or RMBG-2.0.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Does it work offline?</summary>
+        <div class="faq-a"><p>After the first successful run the model is cached in your browser, so the tool works without an internet connection. The ONNX Runtime script also remains cached by the browser.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Does it work on phones?</summary>
+        <div class="faq-a"><p>Yes, but desktop browsers are recommended. On phones the CPU inference can take noticeably longer and very large images may run out of memory. Small and medium photos usually work.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Why do some edges or objects look wrong?</summary>
+        <div class="faq-a"><p>The model looks for the most salient subject. Low-contrast subjects, busy scenes with several objects, transparent objects and photos where the subject blends into the background can come out imperfect. A single clear main subject against a distinct background gives the best result. Hair and fur keep soft, partially transparent edges.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary>Is SnipBG an alternative to remove.bg?</summary>
+        <div class="faq-a"><p>SnipBG is a free, local alternative for the single-image use case: no upload, no account, no watermark and no resolution paywall. It does not offer an API or bulk processing yet.</p></div>
+      </details>
+    </div>
+    <div class="cta-band" style="margin-top:34px">
+      <div>
+        <h2>Still have a question?</h2>
+        <p>Ask through GitHub Issues — or just try the tool; it takes a few seconds.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="index.html#tool">Try SnipBG</a>
+        <a class="btn btn-ghost" href="https://github.com/2chil/SnipBG/issues" rel="noopener">Ask a question</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="SnipBG home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20"/><path d="M8.1 15.9 20 4"/></svg></span>
+          <span>Snip<em>BG</em></span>
+        </a>
+        <p>Free, private, in-browser AI background removal. Your images stay on your device.</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>Tool</h4>
+          <ul>
+            <li><a href="index.html#tool">Background remover</a></li>
+            <li><a href="index.html#how">How it works</a></li>
+            <li><a href="index.html#pro">Pro (coming soon)</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Learn</h4>
+          <ul>
+            <li><a href="faq.html">FAQ</a></li>
+            <li><a href="about.html">About SnipBG</a></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <ul>
+            <li><a href="https://github.com/2chil/SnipBG" rel="noopener">GitHub</a></li>
+            <li><a href="https://github.com/2chil/SnipBG/issues" rel="noopener">Feedback</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 SnipBG. Free to use, no account required.</span>
+      <span class="credits">Model: <a href="https://github.com/xuebinqin/DIS" rel="noopener">ISNet (DIS)</a> · Apache-2.0 · Runtime: <a href="https://onnxruntime.ai/docs/tutorials/web/" rel="noopener">ONNX Runtime Web</a> · MIT</span>
+    </div>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){var t=document.getElementById('navToggle'),n=document.getElementById('siteNav');if(t&&n){t.addEventListener('click',function(){var o=n.classList.toggle('open');t.setAttribute('aria-expanded',String(o));});n.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');t.setAttribute('aria-expanded','false');});});}})();
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>About SnipBG — Free, Private, On-Device Background Removal</title>
+<meta name="description" content="Why SnipBG exists: a free, no-upload background remover that runs an Apache-2.0 licensed AI model entirely in your browser. Technology, principles, limits and roadmap." />
+<link rel="canonical" href="https://2chil.github.io/SnipBG/about.html" />
+<meta name="robots" content="index, follow" />
+<meta name="theme-color" content="#070910" />
+<meta property="og:site_name" content="SnipBG" />
+<meta property="og:title" content="About SnipBG — Free, Private, On-Device Background Removal" />
+<meta property="og:description" content="No upload, no sign-up, no watermark. How SnipBG works and which model it uses." />
+<meta property="og:url" content="https://2chil.github.io/SnipBG/about.html" />
+<meta property="og:type" content="website" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="SnipBG home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20"/><path d="M8.1 15.9 20 4"/></svg>
+      </span>
+      <span>Snip<em>BG</em></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="site-nav" id="siteNav" aria-label="Main">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#why">Why SnipBG</a>
+      <a href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="index.html#tool" class="nav-cta">Remove background</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero">
+    <div class="container-narrow">
+      <h1>About SnipBG</h1>
+      <p>A free background remover that works for you without taking your photos.</p>
+    </div>
+  </section>
+
+  <article class="prose container-narrow">
+    <h2>Why we built it</h2>
+    <p>In December 2026 the most popular free background-removal site, remove.bg, closed its standalone website and moved its tool into Canva, where background removal sits behind a paid plan, limits images to 9 MB and downscales anything above 10 megapixels. Other “free” alternatives clip the preview to a quarter megapixel, add badges, cap daily downloads, or require an account before you can save your own photo.</p>
+    <p>At the same time, a quiet change made the old model unnecessary: small, open segmentation models can now run directly inside a web browser at good quality. That means background removal doesn’t have to be a server business at all. SnipBG is our answer — a clean, fast tool where the AI does the work on your device, your photo is never uploaded, and the result is a full-resolution transparent PNG.</p>
+
+    <h2>What we believe</h2>
+    <ul>
+      <li><strong>Privacy by architecture.</strong> Not “we promise not to look” — there is simply nothing to look at on a server. Your image stays in your tab.</li>
+      <li><strong>Honest licensing.</strong> We only use models whose licenses allow commercial use, and we say which model and license we use. SnipBG runs <a href="https://github.com/xuebinqin/DIS" rel="noopener">ISNet (DIS) general-use</a> under the Apache License 2.0. It does not use the non-commercial RMBG models that many free clones ship.</li>
+      <li><strong>No tricks.</strong> No sign-up, no watermark, no “download preview” paywall, no daily quota. Free single-image removal stays free.</li>
+      <li><strong>Honest about limits.</strong> Browser AI is not magic. It needs a one-time model download, it is slower on phones, and it can miss difficult photos. We say so instead of hiding it.</li>
+    </ul>
+
+    <h2>How it works under the hood</h2>
+    <ol>
+      <li>Your image is decoded in the browser and resized to 1024 × 1024 for the model (the output itself stays at your original resolution).</li>
+      <li>The ISNet model predicts a soft alpha matte — the probability that each pixel belongs to the main subject. It runs through ONNX Runtime Web using WebAssembly on the CPU (or WebGPU on supported desktop GPUs).</li>
+      <li>The matte is scaled back to the original image size and applied as the alpha channel, producing a transparent RGBA PNG. Soft edges (hair, fur, glass) keep partial transparency.</li>
+      <li>The PNG is encoded and saved by your browser. Nothing is sent anywhere.</li>
+    </ol>
+
+    <div class="note">
+      <strong>Model credits.</strong> ISNet / DIS — “DIS: Dichotomous Image Segmentation”, Xuebin Qin et al., Apache-2.0. Quantized ONNX weights from <code>Ko033/isnet-general-use-onnx</code> on Hugging Face (Apache-2.0), derived from the rembg ONNX export (MIT). Runtime: ONNX Runtime Web, Microsoft, MIT.
+    </div>
+
+    <h2>Limits you should know</h2>
+    <ul>
+      <li><strong>First run:</strong> the browser downloads the model once (about 88 MB). After that it is cached and the tool works offline.</li>
+      <li><strong>Speed:</strong> a few seconds per image on a typical desktop. Mobile devices and older laptops take longer. WebGPU-capable desktops are faster.</li>
+      <li><strong>Image size:</strong> up to 50 MB and 8192 px on the longest side. Larger images are downscaled to 8192 px with a note on the result.</li>
+      <li><strong>Hard photos:</strong> very low-contrast subjects, cluttered scenes with several objects, or photos where the subject and background look alike may come out imperfect. One clear main subject works best.</li>
+      <li><strong>This is a single-image tool for now.</strong> Batch ZIP, product-photo presets and background colors are on the roadmap (see the <a href="index.html#pro">Pro preview</a>).</li>
+    </ul>
+
+    <h2>Roadmap</h2>
+    <ul>
+      <li>Batch processing with ZIP download</li>
+      <li>E-commerce presets: pure white backgrounds, 2000 px listings for Amazon / Shopify / eBay</li>
+      <li>Background colours and soft shadows in the preview</li>
+      <li>Progressive Web App install and offline-first launch</li>
+      <li>More languages and long-tail guides (product photos, signatures, logos, portraits)</li>
+    </ul>
+
+    <h2>Feedback</h2>
+    <p>SnipBG is a small independent project. If something doesn’t work or a photo comes out badly, tell us through <a href="https://github.com/2chil/SnipBG/issues" rel="noopener">GitHub Issues</a> — that is how the tool gets better. Try the tool on the <a href="index.html#tool">home page</a>.</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="SnipBG home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20"/><path d="M8.1 15.9 20 4"/></svg></span>
+          <span>Snip<em>BG</em></span>
+        </a>
+        <p>Free, private, in-browser AI background removal. Your images stay on your device.</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>Tool</h4>
+          <ul>
+            <li><a href="index.html#tool">Background remover</a></li>
+            <li><a href="index.html#how">How it works</a></li>
+            <li><a href="index.html#pro">Pro (coming soon)</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Learn</h4>
+          <ul>
+            <li><a href="faq.html">FAQ</a></li>
+            <li><a href="about.html">About SnipBG</a></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <ul>
+            <li><a href="https://github.com/2chil/SnipBG" rel="noopener">GitHub</a></li>
+            <li><a href="https://github.com/2chil/SnipBG/issues" rel="noopener">Feedback</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 SnipBG. Free to use, no account required.</span>
+      <span class="credits">Model: <a href="https://github.com/xuebinqin/DIS" rel="noopener">ISNet (DIS)</a> · Apache-2.0 · Runtime: <a href="https://onnxruntime.ai/docs/tutorials/web/" rel="noopener">ONNX Runtime Web</a> · MIT</span>
+    </div>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){var t=document.getElementById('navToggle'),n=document.getElementById('siteNav');if(t&&n){t.addEventListener('click',function(){var o=n.classList.toggle('open');t.setAttribute('aria-expanded',String(o));});n.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');t.setAttribute('aria-expanded','false');});});}})();
+</script>
+</body>
+</html>
