@@ -1,6 +1,6 @@
 # SnipBG — Free On-Device AI Background Remover
 
-**Live site:** https://2chil.github.io/SnipBG/
+**Live site:** https://snipbg.runlocaltools.com/
 
 SnipBG removes image backgrounds entirely inside the browser. No uploads, no sign-up, no watermark, no daily limit — just a full-resolution transparent PNG. An optional **SnipBG Pro** lifetime license ($9 one-time, Gumroad) adds batch removal with ZIP download, e-commerce product-photo presets and custom background colors.
 
@@ -101,7 +101,7 @@ Screenshots and the downloaded PNGs are written to `../screenshots/`.
 
 ## Deploy (GitHub Pages)
 
-This directory is the repository root of [`2chil/SnipBG`](https://github.com/2chil/SnipBG). Any push to `main` is served at https://2chil.github.io/SnipBG/ via GitHub Pages (branch `main`, folder `/`).
+This directory is the repository root of [`2chil/SnipBG`](https://github.com/2chil/SnipBG). Any push to `main` is served at https://snipbg.runlocaltools.com/ via GitHub Pages (branch `main`, folder `/`).
 
 ## Known limits & roadmap
 

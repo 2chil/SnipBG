@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live smoke test against the deployed GitHub Pages site.
 
-Opens https://2chil.github.io/SnipBG/ in headless Chromium, removes a real
+Opens https://snipbg.runlocaltools.com/ in headless Chromium, removes a real
 background end-to-end with the deployed assets, checks the downloaded PNG's
 alpha channel, and confirms zero JS errors.
 
@@ -22,7 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures"
 SHOTS = ROOT.parent / "screenshots"
 SHOTS.mkdir(parents=True, exist_ok=True)
-LIVE = "https://2chil.github.io/SnipBG/"
+LIVE = "https://snipbg.runlocaltools.com/"
 
 results = []
 GA_HOSTS = ("google-analytics.com", "analytics.google.com")
@@ -222,12 +222,12 @@ async def run():
         verify_url = "https://api.gumroad.com/v2/licenses/verify"
         bad_writes = [(m, u) for m, u, t in requests_log if m not in ("GET", "HEAD", "OPTIONS") and not is_ga_host(urllib.parse.urlparse(u).hostname or "") and not (m == "POST" and u.split("?")[0] == verify_url)]
         check("live: no image upload requests (only GA collect + mocked license verify POST)", not bad_writes, f"methods={methods} bad={bad_writes[:2]}")
-        allowed_live = {"", "2chil.github.io", "cdn.jsdelivr.net", "huggingface.co", "us.aws.cdn.hf.co", "cdn-lfs.huggingface.co", "cdn-lfs.hf.co", "cas-bridge.xethub.hf.co",
+        allowed_live = {"", "snipbg.runlocaltools.com", "cdn.jsdelivr.net", "huggingface.co", "us.aws.cdn.hf.co", "cdn-lfs.huggingface.co", "cdn-lfs.hf.co", "cas-bridge.xethub.hf.co",
                         "www.googletagmanager.com", "www.google-analytics.com", "region1.google-analytics.com", "api.gumroad.com"}
         unexpected = [h for h in hosts if h not in allowed_live and not is_ga_host(h)]
         check("live: only expected hosts contacted", not unexpected, f"hosts={hosts} unexpected={unexpected}")
         arch = [u for m, u, t in requests_log if "SnipBG" in u or "assets/app.js" in u]
-        check("live: app assets served from 2chil.github.io", any("2chil.github.io" in u for u in arch), f"{len(arch)} asset requests")
+        check("live: app assets served from snipbg.runlocaltools.com", any("snipbg.runlocaltools.com" in u for u in arch), f"{len(arch)} asset requests")
         check("live: zero page errors", len(page_errors) == 0, "; ".join(page_errors[:2]))
         check("live: zero console errors", len(console_errors) == 0, "; ".join(c.splitlines()[0][:120] for c in console_errors[:2]))
         check("live: zero failed requests", len(failed) == 0, str(failed[:2]))

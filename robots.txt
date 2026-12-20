@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://2chil.github.io/SnipBG/sitemap.xml
+Sitemap: https://snipbg.runlocaltools.com/sitemap.xml

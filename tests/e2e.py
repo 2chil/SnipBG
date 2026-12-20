@@ -514,7 +514,7 @@ async def run():
             h1s = await page.locator("h1").count()
             ld_ok = await page.evaluate("() => { const s = document.querySelector('script[type=\"application/ld+json\"]'); if (!s) return false; try { const d = JSON.parse(s.textContent); const g = d['@graph'] || []; return g.some(x => x['@type'] === 'FAQPage') && g.some(x => x['@type'] === 'BreadcrumbList'); } catch(e) { return false; } }")
             check(f"SEO page {path}: HTTP 200 with unique title, single H1, rich content",
-                  r.status == 200 and "SnipBG" in txt and h1s == 1 and len(body_txt) > 2500 and f'<link rel="canonical" href="https://2chil.github.io/SnipBG/{path}"' in txt, f"status={r.status} h1={h1s} chars={len(body_txt)}")
+                  r.status == 200 and "SnipBG" in txt and h1s == 1 and len(body_txt) > 2500 and f'<link rel="canonical" href="https://snipbg.runlocaltools.com/{path}"' in txt, f"status={r.status} h1={h1s} chars={len(body_txt)}")
             check(f"SEO page {path}: FAQPage + Breadcrumb JSON-LD and GA4/consent tags", ld_ok and txt.count("G-DS02TPSSWM") >= 2 and "'consent', 'default'" in txt and "analytics_storage: 'denied'" in txt and 'src="assets/consent.js"' in txt)
             links = await page.evaluate("() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => h && !h.startsWith('http') && !h.startsWith('mailto:') && !h.startsWith('#'))")
             broken = []
@@ -532,7 +532,7 @@ async def run():
         sm_txt = await sm.text()
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [e.text for e in ET.fromstring(sm_txt).findall("s:url/s:loc", ns)]
-        prod = "https://2chil.github.io/SnipBG/"
+        prod = "https://snipbg.runlocaltools.com/"
         check("sitemap.xml lists home + 4 long-tail pages + faq/about/privacy", sm.status == 200 and all(f"{prod}{p}" in locs for p in seo_pages) and prod in locs and f"{prod}faq.html" in locs and len(locs) == 8, f"{len(locs)} urls")
         vr = await context.request.get(base + "/google3191348b2681486b.html")
         check("Google Search Console verification file served", vr.status == 200 and "google-site-verification: google3191348b2681486b.html" in (await vr.text()), f"status={vr.status}")
