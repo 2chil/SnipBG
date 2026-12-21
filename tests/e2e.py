@@ -172,6 +172,14 @@ async def run():
         upd = next((e for e in dl1 if len(e) >= 3 and e[0] == "consent" and e[1] == "update"), None)
         check("Decline sends consent update analytics_storage=denied", bool(upd) and upd[2].get("analytics_storage") == "denied", str(upd))
         check("footer Cookie settings button injected by consent.js", await page.locator(".site-footer [data-cookie-settings]").count() == 1)
+        rlt_hrefs = await page.evaluate("() => [...document.querySelectorAll('.site-footer .footer-col-rlt a[href]')].map(a => a.getAttribute('href'))")
+        check("footer RunLocalTools column links hub + 4 sibling tools", rlt_hrefs == [
+            "https://runlocaltools.com/",
+            "https://textorbit.runlocaltools.com/",
+            "https://signlane.runlocaltools.com/",
+            "https://saveimageas.runlocaltools.com/",
+            "https://gridtosheet.runlocaltools.com/",
+        ], str(rlt_hrefs))
         await page.screenshot(path=str(SHOTS / "e2e-initial.png"))
 
         # ---------- 2. upload sample photo ----------

@@ -106,6 +106,17 @@ async def run():
                 check(f"live SEO page {path} has GA4 + consent + canonical", "G-DS02TPSSWM" in t and "assets/consent.js" in t and f'rel="canonical" href="{LIVE}{path}"' in t and "FAQPage" in t)
         sm_txt = await (await context.request.get(LIVE + "sitemap.xml")).text()
         check("live sitemap.xml lists the 4 new long-tail pages", all(f"{LIVE}{p}" in sm_txt for p in seo_pages))
+        lrlt = await page.evaluate("() => [...document.querySelectorAll('.site-footer .footer-col-rlt a[href]')].map(a => a.getAttribute('href'))")
+        check("live: footer RunLocalTools column links hub + 4 sibling tools", lrlt == [
+            "https://runlocaltools.com/",
+            "https://textorbit.runlocaltools.com/",
+            "https://signlane.runlocaltools.com/",
+            "https://saveimageas.runlocaltools.com/",
+            "https://gridtosheet.runlocaltools.com/",
+        ], str(lrlt))
+        for p in ["faq.html", "about.html", "privacy.html"] + seo_pages:
+            pt = (await (await context.request.get(LIVE + p)).text())
+            check(f"live: {p} has the RunLocalTools footer column", 'class="footer-col footer-col-rlt"' in pt and 'https://runlocaltools.com/' in pt)
 
         # install progress observer, then upload the sample portrait
         await page.evaluate(

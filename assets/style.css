@@ -656,15 +656,19 @@ table.compare th:nth-child(2), table.compare td:nth-child(2) { background: rgba(
   color: var(--muted);
   font-size: 0.86rem;
 }
-.footer-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px; }
+.footer-grid { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px 32px; align-items: start; }
 .footer-brand { max-width: 340px; }
 .footer-brand p { margin: 10px 0 0; color: var(--muted); font-size: 0.86rem; }
-.footer-cols { display: flex; flex-wrap: wrap; gap: 48px; }
+.footer-cols { display: grid; grid-template-columns: 0.7fr 1.45fr 0.8fr 0.65fr 1.6fr; gap: 24px 20px; }
 .footer-col h4 { color: var(--text-2); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 10px; }
 .footer-col ul { list-style: none; padding: 0; margin: 0; }
 .footer-col li { margin-bottom: 7px; }
 .footer-col a { color: var(--muted); }
 .footer-col a:hover { color: var(--text); }
+.footer-family { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; }
+.footer-family-title { color: var(--text-2); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.footer-family a { color: var(--muted); }
+.footer-family a:hover { color: var(--text); }
 .footer-bottom {
   margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--border);
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
@@ -890,6 +894,8 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 900px) {
   .grid-3, .pro-grid { grid-template-columns: 1fr 1fr; }
   .stat-strip { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: 1fr; gap: 24px; }
+  .footer-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .nav-toggle { display: inline-flex; }
@@ -927,7 +933,10 @@ body.modal-open { overflow: hidden; }
   .cookie-banner__inner { padding: 0 15px; }
   .cookie-banner__actions { width: 100%; }
   .cookie-banner__actions .btn { flex: 1 1 0; }
-  .footer-cols { gap: 28px; }
+  .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+}
+@media (max-width: 480px) {
+  .footer-cols { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
