@@ -107,12 +107,23 @@ async def run():
         sm_txt = await (await context.request.get(LIVE + "sitemap.xml")).text()
         check("live sitemap.xml lists the 4 new long-tail pages", all(f"{LIVE}{p}" in sm_txt for p in seo_pages))
         lrlt = await page.evaluate("() => [...document.querySelectorAll('.site-footer .footer-col-rlt a[href]')].map(a => a.getAttribute('href'))")
-        check("live: footer RunLocalTools column links hub + 4 sibling tools", lrlt == [
+        check("live: footer RunLocalTools column links hub + 15 sibling tools (16-tool network)", lrlt == [
             "https://runlocaltools.com/",
             "https://textorbit.runlocaltools.com/",
             "https://signlane.runlocaltools.com/",
             "https://saveimageas.runlocaltools.com/",
             "https://gridtosheet.runlocaltools.com/",
+            "https://waveorbit.runlocaltools.com/",
+            "https://upscalenest.runlocaltools.com/",
+            "https://invoorbit.runlocaltools.com/",
+            "https://payapporbit.runlocaltools.com/",
+            "https://sdsorbit.runlocaltools.com/",
+            "https://superbillorbit.runlocaltools.com/",
+            "https://leaseorbit.runlocaltools.com/",
+            "https://nutrilabelorbit.runlocaltools.com/",
+            "https://esaorbit.runlocaltools.com/",
+            "https://stormorbit.runlocaltools.com/",
+            "https://medchronorbit.runlocaltools.com/",
         ], str(lrlt))
         for p in ["faq.html", "about.html", "privacy.html"] + seo_pages:
             pt = (await (await context.request.get(LIVE + p)).text())

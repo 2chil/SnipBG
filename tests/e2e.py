@@ -173,12 +173,23 @@ async def run():
         check("Decline sends consent update analytics_storage=denied", bool(upd) and upd[2].get("analytics_storage") == "denied", str(upd))
         check("footer Cookie settings button injected by consent.js", await page.locator(".site-footer [data-cookie-settings]").count() == 1)
         rlt_hrefs = await page.evaluate("() => [...document.querySelectorAll('.site-footer .footer-col-rlt a[href]')].map(a => a.getAttribute('href'))")
-        check("footer RunLocalTools column links hub + 4 sibling tools", rlt_hrefs == [
+        check("footer RunLocalTools column links hub + 15 sibling tools (16-tool network)", rlt_hrefs == [
             "https://runlocaltools.com/",
             "https://textorbit.runlocaltools.com/",
             "https://signlane.runlocaltools.com/",
             "https://saveimageas.runlocaltools.com/",
             "https://gridtosheet.runlocaltools.com/",
+            "https://waveorbit.runlocaltools.com/",
+            "https://upscalenest.runlocaltools.com/",
+            "https://invoorbit.runlocaltools.com/",
+            "https://payapporbit.runlocaltools.com/",
+            "https://sdsorbit.runlocaltools.com/",
+            "https://superbillorbit.runlocaltools.com/",
+            "https://leaseorbit.runlocaltools.com/",
+            "https://nutrilabelorbit.runlocaltools.com/",
+            "https://esaorbit.runlocaltools.com/",
+            "https://stormorbit.runlocaltools.com/",
+            "https://medchronorbit.runlocaltools.com/",
         ], str(rlt_hrefs))
         await page.screenshot(path=str(SHOTS / "e2e-initial.png"))
 
