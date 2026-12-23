@@ -127,7 +127,9 @@ img, svg, canvas { max-width: 100%; display: block; }
 }
 
 /* ---------- Hero ---------- */
-.hero { padding: 64px 0 26px; text-align: center; }
+.hero { padding: 44px 0 20px; text-align: center; }
+section[id] { scroll-margin-top: 84px; }
+.hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 22px auto 0; }
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -162,7 +164,7 @@ img, svg, canvas { max-width: 100%; display: block; }
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  margin: 24px auto 0;
+  margin: 18px auto 0;
 }
 .chip {
   display: inline-flex;
