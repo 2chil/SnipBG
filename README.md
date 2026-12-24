@@ -43,6 +43,7 @@ index.html          Tool (Single + Pro Batch) + landing page (hero, how it works
 product-photo-background-remover.html     Long-tail SEO page (Amazon/Shopify white 2000×2000)
 transparent-png-maker.html                Long-tail SEO page (transparent PNG)
 remove-white-background.html              Long-tail SEO page (remove white background)
+remove-bg-alternative.html                Long-tail SEO page (free remove.bg alternative)
 profile-picture-background-remover.html   Long-tail SEO page (profile picture/DP)
 faq.html            Full FAQ (with FAQPage JSON-LD)
 about.html          Story, technology, limits, what is available
@@ -93,7 +94,7 @@ It verifies 130 checks, including:
 - clipboard paste works and non-image files show a friendly error;
 - **Pro gate & license:** locked batch/export for free users, Gumroad link (`https://2chil.gumroad.com/l/snipbg-pro`), mocked `api.gumroad.com/v2/licenses/verify` calls (invalid key rejected, valid key unlocks Pro, persisted across a fresh page);
 - **Pro exports:** custom color `#1E88E5` composite at original size; Amazon preset 2000×2000 pure `#FFFFFF`, subject centered at ~85% fill; batch of 2 photos → valid ZIP with both 2000×2000 PNGs; transparent batch preset → original-size RGBA PNG;
-- **SEO & consent pages:** 4 long-tail pages (title/H1/canonical/JSON-LD internal links), `sitemap.xml` (8 URLs), GSC verification file, Accept path in a fresh context;
+- **SEO & consent pages:** 5 long-tail SEO pages (title/H1/canonical/JSON-LD internal links), `sitemap.xml` (9 URLs), GSC verification file, Accept path in a fresh context;
 - GA4 events pushed to `dataLayer` (`bg_remove_*`, `download_png`, `batch_*`, `zip_download`, `pro_activate`, `pro_gate_click`);
 - no image upload requests (only GA collect and the mocked license verify may POST), no sample image is sent to a remote host, all network hosts are expected, and there are zero console errors, page errors or failed requests.
 
