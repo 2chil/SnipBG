@@ -44,6 +44,7 @@ product-photo-background-remover.html     Long-tail SEO page (Amazon/Shopify whi
 transparent-png-maker.html                Long-tail SEO page (transparent PNG)
 remove-white-background.html              Long-tail SEO page (remove white background)
 remove-bg-alternative.html                Long-tail SEO page (free remove.bg alternative)
+photoroom-alternative.html                 Long-tail SEO page (free Photoroom alternative)
 profile-picture-background-remover.html   Long-tail SEO page (profile picture/DP)
 faq.html            Full FAQ (with FAQPage JSON-LD)
 about.html          Story, technology, limits, what is available

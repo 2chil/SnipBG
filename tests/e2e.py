@@ -524,7 +524,7 @@ async def run():
         await page.click("#tabSingle")
 
         # ---------- 8f. long-tail SEO pages (incl. remove-bg-alternative), sitemap, verification file, consent Accept path ----------
-        seo_pages = ["product-photo-background-remover.html", "transparent-png-maker.html", "remove-white-background.html", "profile-picture-background-remover.html", "remove-bg-alternative.html"]
+        seo_pages = ["product-photo-background-remover.html", "transparent-png-maker.html", "remove-white-background.html", "profile-picture-background-remover.html", "remove-bg-alternative.html", "photoroom-alternative.html"]
         for path in seo_pages:
             r = await context.request.get(base + "/" + path)
             txt = await r.text() if r.status == 200 else ""
@@ -552,7 +552,7 @@ async def run():
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [e.text for e in ET.fromstring(sm_txt).findall("s:url/s:loc", ns)]
         prod = "https://snipbg.runlocaltools.com/"
-        check("sitemap.xml lists home + 5 long-tail pages + faq/about/privacy", sm.status == 200 and all(f"{prod}{p}" in locs for p in seo_pages) and prod in locs and f"{prod}faq.html" in locs and len(locs) == 9, f"{len(locs)} urls")
+        check("sitemap.xml lists home + 6 long-tail pages + faq/about/privacy", sm.status == 200 and all(f"{prod}{p}" in locs for p in seo_pages) and prod in locs and f"{prod}faq.html" in locs and len(locs) == 10, f"{len(locs)} urls")
         vr = await context.request.get(base + "/google3191348b2681486b.html")
         check("Google Search Console verification file served", vr.status == 200 and "google-site-verification: google3191348b2681486b.html" in (await vr.text()), f"status={vr.status}")
         cr = await context.request.get(base + "/assets/consent.js")
@@ -584,7 +584,7 @@ async def run():
                      "/assets/style.css", "/assets/app.js", "/assets/favicon.svg", "/assets/og-image.png",
                      "/assets/consent.js", "/google3191348b2681486b.html",
                      "/product-photo-background-remover.html", "/transparent-png-maker.html",
-                     "/remove-white-background.html", "/profile-picture-background-remover.html", "/remove-bg-alternative.html"]:
+                     "/remove-white-background.html", "/profile-picture-background-remover.html", "/remove-bg-alternative.html", "/photoroom-alternative.html"]:
             r = await context.request.get(base + path)
             check(f"GET {path} → 200", r.status == 200, f"status={r.status} type={r.headers.get('content-type', '')[:30]}")
 

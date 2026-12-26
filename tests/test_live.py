@@ -95,7 +95,7 @@ async def run():
         await page.click("#tabSingle")
 
         # static pages on the live site
-        seo_pages = ["product-photo-background-remover.html", "transparent-png-maker.html", "remove-white-background.html", "profile-picture-background-remover.html", "remove-bg-alternative.html"]
+        seo_pages = ["product-photo-background-remover.html", "transparent-png-maker.html", "remove-white-background.html", "profile-picture-background-remover.html", "remove-bg-alternative.html", "photoroom-alternative.html"]
         for path in ["faq.html", "about.html", "privacy.html", "robots.txt", "sitemap.xml",
                      "assets/app.js", "assets/style.css", "assets/og-image.png", "assets/favicon.svg",
                      "assets/consent.js", "google3191348b2681486b.html"] + seo_pages:
@@ -105,7 +105,7 @@ async def run():
                 t = await r.text()
                 check(f"live SEO page {path} has GA4 + consent + canonical", "G-DS02TPSSWM" in t and "assets/consent.js" in t and f'rel="canonical" href="{LIVE}{path}"' in t and "FAQPage" in t)
         sm_txt = await (await context.request.get(LIVE + "sitemap.xml")).text()
-        check("live sitemap.xml lists the 5 long-tail SEO pages", all(f"{LIVE}{p}" in sm_txt for p in seo_pages))
+        check("live sitemap.xml lists the 6 long-tail SEO pages", all(f"{LIVE}{p}" in sm_txt for p in seo_pages))
         lrlt = await page.evaluate("() => [...document.querySelectorAll('.site-footer .footer-col-rlt a[href]')].map(a => a.getAttribute('href'))")
         check("live: footer RunLocalTools column links hub + 15 sibling tools (16-tool network)", lrlt == [
             "https://runlocaltools.com/",
